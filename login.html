@@ -7,29 +7,7 @@
 <title>Login | Lakshya Learning Academy</title>
 <link rel="icon" type="image/jpeg" href="logo.jpg">
 <link rel="stylesheet" href="style.css">
-<style>
-  body{min-height:100vh;display:flex;flex-direction:column;background:#eef0ff}
-  .login-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:60px 20px}
-  .login-card{width:100%;max-width:420px;background:#fff;padding:34px;border-radius:18px;box-shadow:0 15px 45px #18202b14}
-  .login-card h1{font-size:2rem;line-height:1.15;letter-spacing:-.04em;margin:0 0 8px}
-  .login-card p{margin:0 0 20px;color:#626d7c}
-  .login-card label{display:block;font-weight:700;font-size:.98rem;margin-bottom:16px}
-  .login-card input{display:block;width:100%;margin-top:7px;border:1px solid #d9dde4;border-radius:8px;padding:11px;font:inherit;background:#fff}
-  .login-card input:focus{outline:2px solid #5967d9;outline-offset:1px}
-  .login-card .show{display:flex;align-items:center;gap:8px;font-weight:500;font-size:.9rem}
-  .login-card .show input{width:auto;margin:0}
-  .login-card .btn{width:100%}
-  .login-card .btn:disabled{background:#9aa1ad;cursor:not-allowed}
-  .link-btn{display:block;margin:16px auto 0;border:0;background:none;color:#5967d9;font:inherit;font-weight:750;cursor:pointer}
-  .link-btn:disabled{color:#9aa1ad;cursor:not-allowed}
-  .login-card .message{margin:16px 0 0;padding:10px 12px;border-radius:8px;font-size:.92rem;background:#f5f6fa;color:#18202b}
-  .login-card .message.error{background:#fdecec;color:#8a1c1c}
-  .login-card .help{margin:20px 0 0;font-size:.9rem;text-align:center}
-  .login-card .help a{color:#5967d9}
-  .login-card [hidden]{display:none}
-  nav a[aria-current="page"]{color:#5967d9;font-weight:750}
-  footer{padding:25px 7%;background:#fff;border-top:1px solid #e7e8ea}
-</style>
+<link rel="stylesheet" href="account.css">
 </head>
 <body>
 <div class="partner-bar">
@@ -66,18 +44,12 @@
       <button id="reset-button" class="link-btn" type="button" disabled>Forgot password?</button>
     </div>
 
-    <!-- Shown after a successful login -->
-    <div id="signed-in" hidden>
-      <div class="eyebrow">WELCOME</div>
-      <h1>You're logged in</h1>
-      <p>Signed in as <strong id="user-email"></strong></p>
-      <button id="logout-button" class="btn dark" type="button">Log out</button>
-    </div>
-
     <p id="message" class="message" role="status" hidden></p>
-    <p class="help">New student? <a href="index.html#register">Register your interest</a></p>
+    <p class="help">New student? <a href="register.html">Create an account</a></p>
+    <button id="logout-button" class="link-btn" type="button" hidden>Log out</button>
   </div>
 </main>
+
 
 <footer>
   <div><strong>Lakshya Learning Academy</strong><br>Small-batch academic coaching • Hyderabad</div>
@@ -85,62 +57,29 @@
 </footer>
 
 <script type="module">
-  // STEP: paste your Firebase web app settings here.
-  // Firebase console > Project settings > Your apps > Web app.
-  // These values are meant to be public. Never put any user's password in this file.
-  const firebaseConfig = {
-    apiKey: "AIzaSyCXlOVRQvBe_bea7aNZUaufJ-oi-puyaTM",
-    authDomain: "lakshya-d713f.firebaseapp.com",
-    projectId: "lakshya-d713f",
-    appId: "1:114508791216:web:72ec1be3a0eb3fbdc96a75"
-  };
-
-  const SDK = "https://www.gstatic.com/firebasejs/13.4.0";
   const $ = (id) => document.getElementById(id);
-
-  function showMessage(text, isError = false) {
-    const box = $("message");
-    box.textContent = text;
-    box.classList.toggle("error", isError);
-    box.hidden = !text;
-  }
-
-  function friendlyError(code) {
-    const messages = {
-      "auth/invalid-credential": "Wrong email or password.",
-      "auth/user-not-found": "Wrong email or password.",
-      "auth/wrong-password": "Wrong email or password.",
-      "auth/invalid-email": "Please enter a valid email address.",
-      "auth/user-disabled": "This account is disabled. Please contact the academy.",
-      "auth/too-many-requests": "Too many attempts. Please wait a while and try again.",
-      "auth/network-request-failed": "Network problem. Check your internet connection."
-    };
-    return messages[code] || "Something went wrong. Please try again.";
-  }
 
   $("show-password").addEventListener("change", (e) => {
     $("password").type = e.target.checked ? "text" : "password";
   });
-
   // Stops the page reloading if the form is submitted before login is ready.
   $("login-form").addEventListener("submit", (e) => e.preventDefault());
 
   async function start() {
-    if (Object.values(firebaseConfig).some((v) => v.includes("PASTE_"))) {
-      showMessage("Online login is not available yet. Please check back soon.");
-      return;
-    }
+    const { auth, fb, getAccount, homeFor, showMessage, friendlyError } = await import("./auth.js");
 
-    const [{ initializeApp }, fb] = await Promise.all([
-      import(`${SDK}/firebase-app.js`),
-      import(`${SDK}/firebase-auth.js`)
-    ]);
-    const auth = fb.getAuth(initializeApp(firebaseConfig));
-
-    fb.onAuthStateChanged(auth, (user) => {
+    // After login, send each person to their own page.
+    fb.onAuthStateChanged(auth, async (user) => {
+      $("logout-button").hidden = !user;
       $("signed-out").hidden = !!user;
-      $("signed-in").hidden = !user;
-      $("user-email").textContent = user ? user.email : "";
+      if (!user) return;
+      showMessage("Logging you in…");
+      try {
+        const { role } = await getAccount(user);
+        location.replace(homeFor[role]);
+      } catch (err) {
+        showMessage(friendlyError(err.code), true);
+      }
     });
 
     $("login-form").addEventListener("submit", async () => {
@@ -148,8 +87,6 @@
       $("login-button").disabled = true;
       try {
         await fb.signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
-        $("login-form").reset();
-        $("password").type = "password";
       } catch (err) {
         showMessage(friendlyError(err.code), true);
       } finally {
@@ -172,20 +109,13 @@
       }
     });
 
-    $("logout-button").addEventListener("click", async () => {
-      try {
-        await fb.signOut(auth);
-        showMessage("You have been logged out.");
-      } catch (err) {
-        showMessage(friendlyError(err.code), true);
-      }
-    });
+    $("logout-button").addEventListener("click", () => fb.signOut(auth).then(() => showMessage("You have been logged out.")));
 
     $("login-button").disabled = false;
     $("reset-button").disabled = false;
   }
 
-  start().catch(() => showMessage("Login could not load. Please refresh the page.", true));
+  start().catch(() => document.getElementById("message") && (($("message").hidden = false), ($("message").textContent = "Login could not load. Please refresh the page.")));
 </script>
 </body>
 </html>

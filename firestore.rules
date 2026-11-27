@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function validText(value, maxLength) {
+      return value is string && value.size() > 0 && value.size() <= maxLength;
+    }
+
+    // Admins are added by hand in the Firebase console, never from the website.
+    match /admins/{userId} {
+      allow get: if signedIn() && request.auth.uid == userId;
+      allow list, write: if false;
+    }
+
+    match /students/{userId} {
+      // A student reads only their own record. Admins read all records.
+      allow get: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(
+             ['studentName', 'parentName', 'grade', 'phone', 'email', 'createdAt'])
+        && request.resource.data.keys().hasAll(
+             ['studentName', 'parentName', 'grade', 'phone', 'email', 'createdAt'])
+        && validText(request.resource.data.studentName, 80)
+        && validText(request.resource.data.parentName, 80)
+        && validText(request.resource.data.phone, 20)
+        && request.resource.data.grade in
+             ['Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'IIT-JEE', 'NEET', 'SAT']
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+  }
+}

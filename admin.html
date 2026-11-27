@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Admin | Lakshya Learning Academy</title>
+<link rel="icon" type="image/jpeg" href="logo.jpg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="account.css">
+</head>
+<body>
+<div class="partner-bar">
+  <span>Authorized Training Center of</span>
+  <a href="https://myexamsprep.us" target="_blank" rel="noopener"><img src="myexamsprep-logo.jpg" alt="MyExamsPrep.us"></a>
+</div>
+<header>
+  <a class="brand" href="index.html"><img src="logo.jpg" alt="Lakshya Learning Academy logo"><span class="brand-text">Lakshya Learning<span> Academy</span></span></a>
+  <nav>
+    <a href="index.html#about">About</a>
+    <a href="index.html#courses">Courses</a>
+    <a href="index.html#why">Why Us</a>
+    <a href="index.html#schedule">Schedule</a>
+    <a href="index.html#register">Register</a>
+    <a href="index.html#privacy">Privacy</a>
+    <a href="login.html">Login</a>
+  </nav>
+</header>
+
+<main class="login-wrap">
+  <div class="login-card wide">
+    <div class="eyebrow">ADMIN</div>
+    <h1>Registered students</h1>
+    <div id="panel" hidden>
+      <label>Search<input id="search" type="search" placeholder="Name, grade, phone or email"></label>
+      <p id="count"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Registered</th><th>Student</th><th>Parent / Guardian</th><th>Grade</th><th>Phone</th><th>Email</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+    <p id="message" class="message" role="status">Loading…</p>
+    <button id="logout-button" class="link-btn" type="button" hidden>Log out</button>
+  </div>
+</main>
+
+<footer>
+  <div><strong>Lakshya Learning Academy</strong><br>Small-batch academic coaching • Hyderabad</div>
+  <div>© 2026 Lakshya Learning Academy</div>
+</footer>
+
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+
+  async function start() {
+    const { auth, db, fb, store, getAccount, homeFor, showMessage, friendlyError } = await import("./auth.js");
+    let students = [];
+
+    function render() {
+      const query = $("search").value.trim().toLowerCase();
+      const found = students.filter((s) => s.join(" ").toLowerCase().includes(query));
+      $("rows").replaceChildren(...found.map((cells) => {
+        const row = document.createElement("tr");
+        // textContent keeps anything a student typed from running as code.
+        cells.forEach((value) => { row.insertCell().textContent = value; });
+        return row;
+      }));
+      $("count").textContent = `${found.length} of ${students.length} students`;
+    }
+
+    fb.onAuthStateChanged(auth, async (user) => {
+      $("panel").hidden = true;
+      students = [];
+      $("rows").replaceChildren();
+      if (!user) return location.replace("login.html");
+      $("logout-button").hidden = false;
+      try {
+        const { role } = await getAccount(user);
+        if (role !== "admin") return location.replace(homeFor[role]);
+        const result = await store.getDocs(store.collection(db, "students"));
+        students = result.docs
+          .map((d) => d.data())
+          .sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0))
+          .map((s) => [
+            s.createdAt ? s.createdAt.toDate().toLocaleDateString("en-IN") : "",
+            s.studentName, s.parentName, s.grade, s.phone, s.email
+          ]);
+        render();
+        $("panel").hidden = false;
+        showMessage("");
+      } catch (err) {
+        showMessage(friendlyError(err.code), true);
+      }
+    });
+
+    $("search").addEventListener("input", render);
+    $("logout-button").addEventListener("click", () => fb.signOut(auth));
+  }
+
+  start().catch(() => { $("message").textContent = "This page could not load. Please refresh."; });
+</script>
+</body>
+</html>

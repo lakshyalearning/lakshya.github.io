@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>My Account | Lakshya Learning Academy</title>
+<link rel="icon" type="image/jpeg" href="logo.jpg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="account.css">
+</head>
+<body>
+<div class="partner-bar">
+  <span>Authorized Training Center of</span>
+  <a href="https://myexamsprep.us" target="_blank" rel="noopener"><img src="myexamsprep-logo.jpg" alt="MyExamsPrep.us"></a>
+</div>
+<header>
+  <a class="brand" href="index.html"><img src="logo.jpg" alt="Lakshya Learning Academy logo"><span class="brand-text">Lakshya Learning<span> Academy</span></span></a>
+  <nav>
+    <a href="index.html#about">About</a>
+    <a href="index.html#courses">Courses</a>
+    <a href="index.html#why">Why Us</a>
+    <a href="index.html#schedule">Schedule</a>
+    <a href="index.html#register">Register</a>
+    <a href="index.html#privacy">Privacy</a>
+    <a href="login.html">Login</a>
+  </nav>
+</header>
+
+<main class="login-wrap">
+  <div class="login-card">
+    <div class="eyebrow">STUDENT</div>
+    <h1 id="title">My account</h1>
+    <dl id="details" hidden>
+      <dt>Student</dt><dd data-field="studentName"></dd>
+      <dt>Parent / Guardian</dt><dd data-field="parentName"></dd>
+      <dt>Grade</dt><dd data-field="grade"></dd>
+      <dt>Phone / WhatsApp</dt><dd data-field="phone"></dd>
+      <dt>Email</dt><dd data-field="email"></dd>
+    </dl>
+    <p id="message" class="message" role="status">Loading…</p>
+    <button id="logout-button" class="link-btn" type="button" hidden>Log out</button>
+  </div>
+</main>
+
+<footer>
+  <div><strong>Lakshya Learning Academy</strong><br>Small-batch academic coaching • Hyderabad</div>
+  <div>© 2026 Lakshya Learning Academy</div>
+</footer>
+
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+
+  async function start() {
+    const { auth, fb, getAccount, homeFor, showMessage, friendlyError } = await import("./auth.js");
+
+    fb.onAuthStateChanged(auth, async (user) => {
+      $("details").hidden = true;
+      if (!user) return location.replace("login.html");
+      $("logout-button").hidden = false;
+      try {
+        const { role, profile } = await getAccount(user);
+        if (role !== "student") return location.replace(homeFor[role]);
+        $("title").textContent = `Welcome, ${profile.studentName}`;
+        document.querySelectorAll("[data-field]").forEach((el) => { el.textContent = profile[el.dataset.field]; });
+        $("details").hidden = false;
+        showMessage("");
+      } catch (err) {
+        showMessage(friendlyError(err.code), true);
+      }
+    });
+
+    $("logout-button").addEventListener("click", () => fb.signOut(auth));
+  }
+
+  start().catch(() => { $("message").textContent = "This page could not load. Please refresh."; });
+</script>
+</body>
+</html>

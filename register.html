@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Register | Lakshya Learning Academy</title>
+<link rel="icon" type="image/jpeg" href="logo.jpg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="account.css">
+</head>
+<body>
+<div class="partner-bar">
+  <span>Authorized Training Center of</span>
+  <a href="https://myexamsprep.us" target="_blank" rel="noopener"><img src="myexamsprep-logo.jpg" alt="MyExamsPrep.us"></a>
+</div>
+<header>
+  <a class="brand" href="index.html"><img src="logo.jpg" alt="Lakshya Learning Academy logo"><span class="brand-text">Lakshya Learning<span> Academy</span></span></a>
+  <nav>
+    <a href="index.html#about">About</a>
+    <a href="index.html#courses">Courses</a>
+    <a href="index.html#why">Why Us</a>
+    <a href="index.html#schedule">Schedule</a>
+    <a href="index.html#register">Register</a>
+    <a href="index.html#privacy">Privacy</a>
+    <a href="login.html">Login</a>
+  </nav>
+</header>
+
+<main class="login-wrap">
+  <div class="login-card">
+    <div class="eyebrow">NEW STUDENT</div>
+    <h1>Create your account</h1>
+    <p id="intro">Register once, then log in with your email and password.</p>
+    <form id="register-form" method="post">
+      <label>Student Name<input id="studentName" autocomplete="name" maxlength="80" required></label>
+      <label>Parent / Guardian Name<input id="parentName" maxlength="80" required></label>
+      <label>Student Grade<select id="grade" required><option value="">Select</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option><option>IIT-JEE</option><option>NEET</option><option>SAT</option></select></label>
+      <label>Phone / WhatsApp<input id="phone" type="tel" autocomplete="tel" minlength="7" maxlength="20" required></label>
+      <fieldset id="account-fields">
+        <label>Email<input id="email" type="email" autocomplete="username" required></label>
+        <label>Password (at least 8 characters)<input id="password" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label>Confirm password<input id="confirm" type="password" autocomplete="new-password" minlength="8" required></label>
+      </fieldset>
+      <label class="consent-row"><input type="checkbox" required><span>My parent or guardian agrees to the academy storing these details. See the <a href="index.html#privacy">Privacy Statement</a>.</span></label>
+      <button id="register-button" class="btn dark" type="submit" disabled>Register</button>
+    </form>
+    <p id="message" class="message" role="status" hidden></p>
+    <p class="help" id="login-help">Already registered? <a href="login.html">Log in</a></p>
+    <button id="logout-button" class="link-btn" type="button" hidden>Log out</button>
+  </div>
+</main>
+
+<footer>
+  <div><strong>Lakshya Learning Academy</strong><br>Small-batch academic coaching • Hyderabad</div>
+  <div>© 2026 Lakshya Learning Academy</div>
+</footer>
+
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  $("register-form").addEventListener("submit", (e) => e.preventDefault());
+
+  async function start() {
+    const { auth, db, fb, store, getAccount, homeFor, showMessage, friendlyError } = await import("./auth.js");
+    let saving = false;
+
+    // Someone already logged in without student details only needs to fill in the details.
+    function detailsOnly(user) {
+      $("account-fields").disabled = !!user;
+      $("account-fields").hidden = !!user;
+      $("login-help").hidden = !!user;
+      $("logout-button").hidden = !user;
+      $("intro").textContent = user
+        ? `Logged in as ${user.email}. Add your details to finish registering.`
+        : "Register once, then log in with your email and password.";
+    }
+
+    fb.onAuthStateChanged(auth, async (user) => {
+      if (saving) return;
+      try {
+        if (user) {
+          const { role } = await getAccount(user);
+          if (role !== "none") return location.replace(homeFor[role]);
+        }
+        detailsOnly(user);
+        $("register-button").disabled = false;
+      } catch (err) {
+        showMessage(friendlyError(err.code), true);
+        $("logout-button").hidden = !user;
+      }
+    });
+
+    $("register-form").addEventListener("submit", async () => {
+      const details = {};
+      for (const id of ["studentName", "parentName", "grade", "phone"]) details[id] = $(id).value.trim();
+      if (!details.studentName || !details.parentName || details.phone.length < 7) {
+        return showMessage("Please fill in all the details.", true);
+      }
+      if (!auth.currentUser && $("password").value !== $("confirm").value) {
+        return showMessage("The two passwords do not match.", true);
+      }
+      showMessage("");
+      saving = true;
+      $("register-button").disabled = true;
+      try {
+        const user = auth.currentUser ||
+          (await fb.createUserWithEmailAndPassword(auth, $("email").value.trim(), $("password").value)).user;
+        await store.setDoc(store.doc(db, "students", user.uid), {
+          ...details, email: user.email, createdAt: store.serverTimestamp()
+        });
+        location.replace("student.html");
+      } catch (err) {
+        saving = false;
+        $("register-button").disabled = false;
+        if (auth.currentUser) detailsOnly(auth.currentUser);
+        showMessage(friendlyError(err.code), true);
+      }
+    });
+
+    $("logout-button").addEventListener("click", () => fb.signOut(auth).then(() => location.replace("login.html")));
+  }
+
+  start().catch(() => { $("message").hidden = false; $("message").textContent = "Registration could not load. Please refresh the page."; });
+</script>
+</body>
+</html>
