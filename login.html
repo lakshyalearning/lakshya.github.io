@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Login | Lakshya Learning Academy</title>
+<link rel="icon" type="image/jpeg" href="logo.jpg">
+<link rel="stylesheet" href="style.css">
+<style>
+  body{min-height:100vh;display:flex;flex-direction:column;background:#eef0ff}
+  .login-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:60px 20px}
+  .login-card{width:100%;max-width:420px;background:#fff;padding:34px;border-radius:18px;box-shadow:0 15px 45px #18202b14}
+  .login-card h1{font-size:2rem;line-height:1.15;letter-spacing:-.04em;margin:0 0 8px}
+  .login-card p{margin:0 0 20px;color:#626d7c}
+  .login-card label{display:block;font-weight:700;font-size:.98rem;margin-bottom:16px}
+  .login-card input{display:block;width:100%;margin-top:7px;border:1px solid #d9dde4;border-radius:8px;padding:11px;font:inherit;background:#fff}
+  .login-card input:focus{outline:2px solid #5967d9;outline-offset:1px}
+  .login-card .show{display:flex;align-items:center;gap:8px;font-weight:500;font-size:.9rem}
+  .login-card .show input{width:auto;margin:0}
+  .login-card .btn{width:100%}
+  .login-card .btn:disabled{background:#9aa1ad;cursor:not-allowed}
+  .link-btn{display:block;margin:16px auto 0;border:0;background:none;color:#5967d9;font:inherit;font-weight:750;cursor:pointer}
+  .link-btn:disabled{color:#9aa1ad;cursor:not-allowed}
+  .login-card .message{margin:16px 0 0;padding:10px 12px;border-radius:8px;font-size:.92rem;background:#f5f6fa;color:#18202b}
+  .login-card .message.error{background:#fdecec;color:#8a1c1c}
+  .login-card .help{margin:20px 0 0;font-size:.9rem;text-align:center}
+  .login-card .help a{color:#5967d9}
+  .login-card [hidden]{display:none}
+  nav a[aria-current="page"]{color:#5967d9;font-weight:750}
+  footer{padding:25px 7%;background:#fff;border-top:1px solid #e7e8ea}
+</style>
+</head>
+<body>
+<div class="partner-bar">
+  <span>Authorized Training Center of</span>
+  <a href="https://myexamsprep.us" target="_blank" rel="noopener"><img src="myexamsprep-logo.jpg" alt="MyExamsPrep.us"></a>
+</div>
+<header>
+  <a class="brand" href="index.html"><img src="logo.jpg" alt="Lakshya Learning Academy logo"><span class="brand-text">Lakshya Learning<span> Academy</span></span></a>
+  <nav>
+    <a href="index.html#about">About</a>
+    <a href="index.html#courses">Courses</a>
+    <a href="index.html#why">Why Us</a>
+    <a href="index.html#schedule">Schedule</a>
+    <a href="index.html#register">Register</a>
+    <a href="index.html#privacy">Privacy</a>
+    <a href="login.html" aria-current="page">Login</a>
+  </nav>
+</header>
+
+<main class="login-wrap">
+  <div class="login-card">
+
+    <!-- Shown when nobody is signed in -->
+    <div id="signed-out">
+      <div class="eyebrow">STUDENT &amp; PARENT ACCESS</div>
+      <h1>Log in</h1>
+      <p>Use the email and password for your academy account.</p>
+      <form id="login-form" method="post">
+        <label>Email<input id="email" type="email" autocomplete="username" required></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+        <label class="show"><input id="show-password" type="checkbox"> Show password</label>
+        <button id="login-button" class="btn dark" type="submit" disabled>Log in</button>
+      </form>
+      <button id="reset-button" class="link-btn" type="button" disabled>Forgot password?</button>
+    </div>
+
+    <!-- Shown after a successful login -->
+    <div id="signed-in" hidden>
+      <div class="eyebrow">WELCOME</div>
+      <h1>You're logged in</h1>
+      <p>Signed in as <strong id="user-email"></strong></p>
+      <button id="logout-button" class="btn dark" type="button">Log out</button>
+    </div>
+
+    <p id="message" class="message" role="status" hidden></p>
+    <p class="help">New student? <a href="index.html#register">Register your interest</a></p>
+  </div>
+</main>
+
+<footer>
+  <div><strong>Lakshya Learning Academy</strong><br>Small-batch academic coaching • Hyderabad</div>
+  <div>© 2026 Lakshya Learning Academy</div>
+</footer>
+
+<script type="module">
+  // STEP: paste your Firebase web app settings here.
+  // Firebase console > Project settings > Your apps > Web app.
+  // These values are meant to be public. Never put any user's password in this file.
+  const firebaseConfig = {
+    apiKey: "PASTE_API_KEY",
+    authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
+    projectId: "PASTE_PROJECT_ID",
+    appId: "PASTE_APP_ID"
+  };
+
+  const SDK = "https://www.gstatic.com/firebasejs/13.4.0";
+  const $ = (id) => document.getElementById(id);
+
+  function showMessage(text, isError = false) {
+    const box = $("message");
+    box.textContent = text;
+    box.classList.toggle("error", isError);
+    box.hidden = !text;
+  }
+
+  function friendlyError(code) {
+    const messages = {
+      "auth/invalid-credential": "Wrong email or password.",
+      "auth/user-not-found": "Wrong email or password.",
+      "auth/wrong-password": "Wrong email or password.",
+      "auth/invalid-email": "Please enter a valid email address.",
+      "auth/user-disabled": "This account is disabled. Please contact the academy.",
+      "auth/too-many-requests": "Too many attempts. Please wait a while and try again.",
+      "auth/network-request-failed": "Network problem. Check your internet connection."
+    };
+    return messages[code] || "Something went wrong. Please try again.";
+  }
+
+  $("show-password").addEventListener("change", (e) => {
+    $("password").type = e.target.checked ? "text" : "password";
+  });
+
+  // Stops the page reloading if the form is submitted before login is ready.
+  $("login-form").addEventListener("submit", (e) => e.preventDefault());
+
+  async function start() {
+    if (Object.values(firebaseConfig).some((v) => v.includes("PASTE_"))) {
+      showMessage("Online login is not available yet. Please check back soon.");
+      return;
+    }
+
+    const [{ initializeApp }, fb] = await Promise.all([
+      import(`${SDK}/firebase-app.js`),
+      import(`${SDK}/firebase-auth.js`)
+    ]);
+    const auth = fb.getAuth(initializeApp(firebaseConfig));
+
+    fb.onAuthStateChanged(auth, (user) => {
+      $("signed-out").hidden = !!user;
+      $("signed-in").hidden = !user;
+      $("user-email").textContent = user ? user.email : "";
+    });
+
+    $("login-form").addEventListener("submit", async () => {
+      showMessage("");
+      $("login-button").disabled = true;
+      try {
+        await fb.signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+        $("login-form").reset();
+        $("password").type = "password";
+      } catch (err) {
+        showMessage(friendlyError(err.code), true);
+      } finally {
+        $("login-button").disabled = false;
+      }
+    });
+
+    $("reset-button").addEventListener("click", async () => {
+      const email = $("email").value.trim();
+      if (!email || !$("email").checkValidity()) {
+        showMessage("Enter your email address above, then press Forgot password.", true);
+        $("email").focus();
+        return;
+      }
+      try {
+        await fb.sendPasswordResetEmail(auth, email);
+        showMessage("If an account exists for that email, a reset link has been sent.");
+      } catch (err) {
+        showMessage(friendlyError(err.code), true);
+      }
+    });
+
+    $("logout-button").addEventListener("click", async () => {
+      try {
+        await fb.signOut(auth);
+        showMessage("You have been logged out.");
+      } catch (err) {
+        showMessage(friendlyError(err.code), true);
+      }
+    });
+
+    $("login-button").disabled = false;
+    $("reset-button").disabled = false;
+  }
+
+  start().catch(() => showMessage("Login could not load. Please refresh the page.", true));
+</script>
+</body>
+</html>

@@ -464,3 +464,14 @@ nav a{text-decoration:none;color:#4e5867;font-size:1rem}
 .consent a { color: #5967d9; text-decoration: none; }
 .g-recaptcha { grid-column: 1 / -1; }
 .policy p { color: #687282; font-size: 1.02rem; line-height: 1.7; max-width: 75ch; }
+
+/* =========================
+   PHONE MENU (keeps Register and Login on screen)
+   ========================= */
+@media(max-width:600px){
+  nav a[href$="#schedule"],
+  nav a[href$="#privacy"]{display:none}
+  nav a{font-size:.92rem}
+  .brand{font-size:.92rem}
+  .brand img{height:34px}
+}
