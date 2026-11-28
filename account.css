@@ -33,3 +33,7 @@ table{border-collapse:collapse;width:100%;font-size:.95rem}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e7e8ea;white-space:nowrap}
 th{background:#f5f6fa}
 [hidden]{display:none!important}
+.login-card h2{font-size:1.35rem;margin:34px 0 14px;letter-spacing:0}
+.login-card #lesson-form .btn{width:auto}
+.row-button{border:0;background:none;color:#8a1c1c;font:inherit;font-weight:700;cursor:pointer}
+.login-card td a{color:#5967d9;font-weight:700}

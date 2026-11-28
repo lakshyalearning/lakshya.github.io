@@ -55,6 +55,59 @@ export function notifyAdmin(subject, details) {
   }).catch(() => {});
 }
 
+export const GRADES = ["Grade 6", "Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12", "IIT-JEE", "NEET", "SAT"];
+
+// Uploads are saved inside the database, so each file must stay small.
+export const FILE_TYPES = { "image/jpeg": "jpg", "application/pdf": "pdf" };
+
+// Turns a stored upload back into a file the browser can download.
+export function fileLink(record) {
+  const type = Object.hasOwn(FILE_TYPES, record.type) ? record.type : "application/octet-stream";
+  const link = document.createElement("a");
+  link.textContent = "Download";
+  link.href = "#";
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    const bytes = Uint8Array.from(atob(record.data), (c) => c.charCodeAt(0));
+    const temp = document.createElement("a");
+    temp.href = URL.createObjectURL(new Blob([bytes], { type }));
+    temp.download = record.fileName;
+    temp.click();
+    setTimeout(() => URL.revokeObjectURL(temp.href), 10000);
+  });
+  return link;
+}
+
+// Only ever link to secure web addresses.
+export function paperLink(url) {
+  if (!/^https:\/\//i.test(url || "")) return "—";
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = "Open test paper";
+  return link;
+}
+
+export function fillTable(body, rows, emptyText) {
+  body.replaceChildren(...rows.map((cells) => {
+    const row = document.createElement("tr");
+    // append() treats text as text, so nothing typed by a user runs as code.
+    cells.forEach((value) => { row.insertCell().append(value ?? ""); });
+    return row;
+  }));
+  if (!rows.length) {
+    const cell = body.insertRow().insertCell();
+    cell.colSpan = body.closest("table").tHead.rows[0].cells.length;
+    cell.textContent = emptyText;
+  }
+}
+
+// "2026-11-27" becomes "27 Nov 2026".
+export function showDate(value) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
 export function showMessage(text, isError = false) {
   const box = document.getElementById("message");
   box.textContent = text;

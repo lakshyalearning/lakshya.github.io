@@ -37,6 +37,7 @@
       <label>Parent / Guardian Name<input id="parentName" maxlength="80" required></label>
       <label>Student Grade<select id="grade" required><option value="">Select</option><option>Grade 6</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option><option>IIT-JEE</option><option>NEET</option><option>SAT</option></select></label>
       <label>Phone / WhatsApp<input id="phone" type="tel" autocomplete="tel" minlength="7" maxlength="20" required></label>
+      <label>City, State<input id="city" autocomplete="address-level2" maxlength="80" placeholder="Hyderabad, Telangana" required></label>
       <fieldset id="account-fields">
         <label>Email<input id="email" type="email" autocomplete="username" required></label>
         <label>Password (at least 8 characters)<input id="password" type="password" autocomplete="new-password" minlength="8" required></label>
@@ -92,8 +93,8 @@
 
     $("register-form").addEventListener("submit", async () => {
       const details = {};
-      for (const id of ["studentName", "parentName", "grade", "phone"]) details[id] = $(id).value.trim();
-      if (!details.studentName || !details.parentName || details.phone.length < 7) {
+      for (const id of ["studentName", "parentName", "grade", "phone", "city"]) details[id] = $(id).value.trim();
+      if (!details.studentName || !details.parentName || !details.city || details.phone.length < 7) {
         return showMessage("Please fill in all the details.", true);
       }
       if (!auth.currentUser && $("password").value !== $("confirm").value) {

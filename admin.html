@@ -41,6 +41,32 @@
         </table>
       </div>
     </div>
+    <div id="tools" hidden>
+      <h2>Add a lesson</h2>
+      <form id="lesson-form">
+        <label>Grade<select id="lesson-grade" required><option value="">Select</option></select></label>
+        <label>Date<input id="lesson-date" type="date" required></label>
+        <label>Inventory (subject)<input id="lesson-subject" maxlength="40" placeholder="Math" required></label>
+        <label>Chapter<input id="lesson-chapter" maxlength="200" required></label>
+        <label>Test paper link (optional)<input id="lesson-paper" type="url" maxlength="500" pattern="https://.*" placeholder="https://drive.google.com/…"></label>
+        <button id="lesson-button" class="btn dark" type="submit">Add lesson</button>
+      </form>
+      <p id="lesson-status" role="status"></p>
+      <h2>Lessons</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Grade</th><th>Inventory</th><th>Chapter</th><th>Test paper</th><th></th></tr></thead>
+          <tbody id="lesson-rows"></tbody>
+        </table>
+      </div>
+      <h2>Uploaded test results (latest 30)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Uploaded</th><th>Student</th><th>Grade</th><th>Test name</th><th>File</th></tr></thead>
+          <tbody id="result-rows"></tbody>
+        </table>
+      </div>
+    </div>
     <p id="message" class="message" role="status">Loading…</p>
     <button id="logout-button" class="link-btn" type="button" hidden>Log out</button>
   </div>
@@ -55,8 +81,67 @@
   const $ = (id) => document.getElementById(id);
 
   async function start() {
-    const { auth, db, fb, store, getAccount, homeFor, showMessage, friendlyError } = await import("./auth.js");
+    const { auth, db, fb, store, getAccount, homeFor, showMessage, friendlyError,
+            GRADES, fillTable, fileLink, paperLink, showDate } = await import("./auth.js");
     let students = [];
+    let people = new Map();
+    $("lesson-grade").append(...GRADES.map((g) => new Option(g)));
+
+    async function loadLessons() {
+      const result = await store.getDocs(store.collection(db, "lessons"));
+      const lessons = result.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.date.localeCompare(a.date));
+      fillTable($("lesson-rows"), lessons.map((l) => {
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "row-button";
+        remove.textContent = "Delete";
+        remove.addEventListener("click", async () => {
+          if (!confirm(`Delete the lesson "${l.chapter}" for ${l.grade}?`)) return;
+          try {
+            await store.deleteDoc(store.doc(db, "lessons", l.id));
+            await loadLessons();
+          } catch (err) {
+            $("lesson-status").textContent = friendlyError(err.code);
+          }
+        });
+        return [showDate(l.date), l.grade, l.subject, l.chapter, paperLink(l.paperUrl), remove];
+      }), "No lessons yet.");
+    }
+
+    async function loadResults() {
+      const result = await store.getDocs(store.query(store.collection(db, "results"),
+        store.orderBy("createdAt", "desc"), store.limit(30)));
+      fillTable($("result-rows"), result.docs.map((d) => {
+        const r = d.data();
+        // The name comes from the student's registration, not from the upload.
+        const student = people.get(r.uid) || {};
+        return [r.createdAt ? r.createdAt.toDate().toLocaleDateString("en-GB") : "",
+          student.studentName || "Unknown", student.grade, r.title, fileLink(r)];
+      }), "No results uploaded yet.");
+    }
+
+    $("lesson-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const lesson = {
+        grade: $("lesson-grade").value, date: $("lesson-date").value,
+        subject: $("lesson-subject").value.trim(), chapter: $("lesson-chapter").value.trim(),
+        paperUrl: $("lesson-paper").value.trim()
+      };
+      if (!lesson.subject || !lesson.chapter) return ($("lesson-status").textContent = "Please fill in the subject and chapter.");
+      $("lesson-button").disabled = true;
+      try {
+        await store.addDoc(store.collection(db, "lessons"), { ...lesson, createdAt: store.serverTimestamp() });
+        // Keep grade, date and subject so the next lesson is quicker to add.
+        $("lesson-chapter").value = "";
+        $("lesson-paper").value = "";
+        $("lesson-status").textContent = "Lesson added.";
+        await loadLessons();
+      } catch (err) {
+        $("lesson-status").textContent = friendlyError(err.code);
+      } finally {
+        $("lesson-button").disabled = false;
+      }
+    });
 
     function render() {
       const query = $("search").value.trim().toLowerCase();
@@ -72,6 +157,7 @@
 
     fb.onAuthStateChanged(auth, async (user) => {
       $("panel").hidden = true;
+      $("tools").hidden = true;
       students = [];
       $("rows").replaceChildren();
       if (!user) return location.replace("login.html");
@@ -80,6 +166,7 @@
         const { role } = await getAccount(user);
         if (role !== "admin") return location.replace(homeFor[role]);
         const result = await store.getDocs(store.collection(db, "students"));
+        people = new Map(result.docs.map((d) => [d.id, d.data()]));
         students = result.docs
           .map((d) => d.data())
           .sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0))
@@ -90,6 +177,9 @@
         render();
         $("panel").hidden = false;
         showMessage("");
+        $("tools").hidden = false;
+        loadLessons().catch((err) => fillTable($("lesson-rows"), [], friendlyError(err.code)));
+        loadResults().catch((err) => fillTable($("result-rows"), [], friendlyError(err.code)));
       } catch (err) {
         showMessage(friendlyError(err.code), true);
       }
