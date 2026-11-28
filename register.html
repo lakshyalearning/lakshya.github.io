@@ -61,7 +61,7 @@
   $("register-form").addEventListener("submit", (e) => e.preventDefault());
 
   async function start() {
-    const { auth, db, fb, store, getAccount, homeFor, showMessage, friendlyError } = await import("./auth.js");
+    const { auth, db, fb, store, getAccount, homeFor, notifyAdmin, showMessage, friendlyError } = await import("./auth.js");
     let saving = false;
 
     // Someone already logged in without student details only needs to fill in the details.
@@ -107,6 +107,10 @@
           (await fb.createUserWithEmailAndPassword(auth, $("email").value.trim(), $("password").value)).user;
         await store.setDoc(store.doc(db, "students", user.uid), {
           ...details, email: user.email, createdAt: store.serverTimestamp()
+        });
+        notifyAdmin("New student registration", {
+          student_name: details.studentName, parent_name: details.parentName,
+          grade: details.grade, phone: details.phone, email: user.email
         });
         location.replace("student.html");
       } catch (err) {

@@ -66,7 +66,9 @@
   $("login-form").addEventListener("submit", (e) => e.preventDefault());
 
   async function start() {
-    const { auth, fb, getAccount, homeFor, showMessage, friendlyError } = await import("./auth.js");
+    const { auth, fb, getAccount, homeFor, notifyAdmin, showMessage, friendlyError } = await import("./auth.js");
+    // True only when the password was just typed, not when a saved login is reused.
+    let freshLogin = false;
 
     // After login, send each person to their own page.
     fb.onAuthStateChanged(auth, async (user) => {
@@ -75,7 +77,13 @@
       if (!user) return;
       showMessage("Logging you in…");
       try {
-        const { role } = await getAccount(user);
+        const { role, profile } = await getAccount(user);
+        if (freshLogin && role === "student") {
+          freshLogin = false;
+          notifyAdmin("Student logged in", {
+            student_name: profile.studentName, grade: profile.grade, email: profile.email
+          });
+        }
         location.replace(homeFor[role]);
       } catch (err) {
         showMessage(friendlyError(err.code), true);
@@ -85,9 +93,11 @@
     $("login-form").addEventListener("submit", async () => {
       showMessage("");
       $("login-button").disabled = true;
+      freshLogin = true;
       try {
         await fb.signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
       } catch (err) {
+        freshLogin = false;
         showMessage(friendlyError(err.code), true);
       } finally {
         $("login-button").disabled = false;

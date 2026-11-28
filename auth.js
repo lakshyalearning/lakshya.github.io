@@ -31,6 +31,24 @@ export async function getAccount(user) {
 
 export const homeFor = { admin: "admin.html", student: "student.html", none: "register.html" };
 
+// Email address that receives the alerts (the same one the interest form uses).
+const ALERT_EMAIL = "connect.sristi@gmail.com";
+
+// Emails the admin through FormSubmit. A failure never blocks the student.
+export function notifyAdmin(subject, details) {
+  const body = new URLSearchParams({
+    _subject: `Lakshya: ${subject}`,
+    _template: "table",
+    _captcha: "false",
+    ...details,
+    time: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST"
+  });
+  // keepalive lets the request finish even though the page changes right away.
+  fetch(`https://formsubmit.co/ajax/${ALERT_EMAIL}`, {
+    method: "POST", headers: { Accept: "application/json" }, body, keepalive: true
+  }).catch(() => {});
+}
+
 export function showMessage(text, isError = false) {
   const box = document.getElementById("message");
   box.textContent = text;
