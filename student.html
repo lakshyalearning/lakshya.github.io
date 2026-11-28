@@ -81,7 +81,14 @@
     <section id="lessons-panel" class="panel">
       <h2>Lessons Plan</h2>
       <input id="search" type="search" placeholder="Search by anything…" aria-label="Search lessons">
-      <div id="lesson-groups"></div>
+      <div id="subject-tabs" class="subject-tabs" role="group" aria-label="Choose a subject"></div>
+      <div id="chapter-table" class="table-wrap" hidden>
+        <table>
+          <thead><tr><th>Date</th><th>Chapter</th><th>Test paper</th></tr></thead>
+          <tbody id="lesson-rows"></tbody>
+        </table>
+      </div>
+      <p id="lesson-empty">Loading lessons…</p>
     </section>
 
     <section id="upload-panel" class="panel" hidden>
@@ -128,30 +135,9 @@
       }
     }
 
-    // One collapsible block of chapters for the given subject.
-    function subjectBlock(subject, items) {
-      const block = document.createElement("details");
-      block.className = "subject-block";
-      block.open = true;
-      const heading = document.createElement("summary");
-      const count = document.createElement("span");
-      count.textContent = items.length === 1 ? "1 chapter" : `${items.length} chapters`;
-      heading.append(subject, count);
-      const table = document.createElement("table");
-      const head = table.createTHead().insertRow();
-      for (const text of ["Date", "Chapter", "Test paper"]) {
-        const cell = document.createElement("th");
-        cell.textContent = text;
-        head.append(cell);
-      }
-      fillTable(table.createTBody(), items.map((l) => [showDate(l.date), l.chapter, paperLink(l.paperUrl)]), "");
-      const wrap = document.createElement("div");
-      wrap.className = "table-wrap";
-      wrap.append(table);
-      block.append(heading, wrap);
-      return block;
-    }
+    let activeSubject = null;
 
+    // One tab per subject; the table shows the chapters of the chosen tab.
     function renderLessons(problem) {
       const query = $("search").value.trim().toLowerCase();
       const found = lessons.filter((l) =>
@@ -163,10 +149,28 @@
         if (!groups.has(subject)) groups.set(subject, []);
         groups.get(subject).push(lesson);
       }
-      const blocks = [...groups].filter(([, items]) => items.length).map(([subject, items]) => subjectBlock(subject, items));
-      const empty = document.createElement("p");
-      empty.textContent = problem || (query ? "No matching lessons." : "No lessons have been added yet.");
-      $("lesson-groups").replaceChildren(...(blocks.length ? blocks : [empty]));
+      const names = [...groups.keys()].filter((name) => groups.get(name).length);
+      // While searching, move to a tab with a match but remember the student's choice.
+      const shown = names.includes(activeSubject) ? activeSubject : names[0];
+      if (!query) activeSubject = shown;
+
+      $("subject-tabs").replaceChildren(...names.map((name) => {
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.textContent = `${name} (${groups.get(name).length})`;
+        tab.setAttribute("aria-pressed", name === shown);
+        tab.addEventListener("click", () => {
+          activeSubject = name;
+          renderLessons();
+          $("subject-tabs").querySelector('[aria-pressed="true"]').focus();
+        });
+        return tab;
+      }));
+      $("chapter-table").hidden = !shown;
+      $("lesson-empty").hidden = !!shown;
+      $("lesson-empty").textContent = problem || (query ? "No matching lessons." : "No lessons have been added yet.");
+      fillTable($("lesson-rows"),
+        (groups.get(shown) || []).map((l) => [showDate(l.date), l.chapter, paperLink(l.paperUrl)]), "");
     }
 
     async function loadLessons(grade) {
