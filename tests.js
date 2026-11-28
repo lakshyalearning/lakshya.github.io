@@ -1,5 +1,5 @@
 // Subjects, the question format and the built-in sample questions.
-export const SUBJECTS = ["Maths", "English", "Science", "Social Studies", "Computer Science"];
+export const SUBJECTS = ["Maths", "English", "Hindi", "Science", "Social Studies", "Computer Science"];
 export const LETTERS = ["A", "B", "C", "D"];
 
 // Reads questions typed as:  question, then A) B) C) D), then "Answer: B".
@@ -50,6 +50,13 @@ export const SAMPLE_TESTS = {
     ["Which word means the same as “happy”?", "joyful", "angry", "tired", "worried", 0],
     ["Choose the correct word: “She ___ to school every day.”", "go", "going", "goes", "gone", 2],
     ["What is the opposite of “ancient”?", "old", "modern", "historic", "early", 1]
+  ]),
+  "Hindi": sample([
+    ["‘लड़का’ शब्द का बहुवचन क्या है?", "लड़की", "लड़के", "लड़कियाँ", "लड़काएँ", 1],
+    ["‘दिन’ का विलोम शब्द क्या है?", "रात", "सुबह", "शाम", "दोपहर", 0],
+    ["‘जल’ का पर्यायवाची शब्द कौन-सा है?", "अग्नि", "वायु", "पानी", "भूमि", 2],
+    ["हिंदी किस लिपि में लिखी जाती है?", "रोमन", "गुरुमुखी", "फ़ारसी", "देवनागरी", 3],
+    ["‘राम खाना खाता है।’ इस वाक्य में व्यक्तिवाचक संज्ञा कौन-सी है?", "खाना", "राम", "खाता", "है", 1]
   ]),
   "Science": sample([
     ["Which gas do plants take in during photosynthesis?", "Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen", 2],

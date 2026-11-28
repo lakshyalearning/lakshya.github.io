@@ -16,7 +16,7 @@ service cloud.firestore {
     }
 
     function subjects() {
-      return ['Maths', 'English', 'Science', 'Social Studies', 'Computer Science'];
+      return ['Maths', 'English', 'Hindi', 'Science', 'Social Studies', 'Computer Science'];
     }
 
     // A student sees an item only if it is switched on, matches their grade,
