@@ -34,8 +34,14 @@ export const homeFor = { admin: "admin.html", student: "student.html", none: "re
 // Email address that receives the alerts (the same one the interest form uses).
 const ALERT_EMAIL = "connect.sristi@gmail.com";
 
+// Remembers, for this browser tab only, that this visit has already sent an alert.
+export function visitAlerted() {
+  try { return sessionStorage.getItem("visitAlerted") === "yes"; } catch { return false; }
+}
+
 // Emails the admin through FormSubmit. A failure never blocks the student.
 export function notifyAdmin(subject, details) {
+  try { sessionStorage.setItem("visitAlerted", "yes"); } catch {}
   const body = new URLSearchParams({
     _subject: `Lakshya: ${subject}`,
     _template: "table",

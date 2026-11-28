@@ -52,7 +52,7 @@
   const $ = (id) => document.getElementById(id);
 
   async function start() {
-    const { auth, fb, getAccount, homeFor, showMessage, friendlyError } = await import("./auth.js");
+    const { auth, fb, getAccount, homeFor, notifyAdmin, visitAlerted, showMessage, friendlyError } = await import("./auth.js");
 
     fb.onAuthStateChanged(auth, async (user) => {
       $("details").hidden = true;
@@ -61,6 +61,12 @@
       try {
         const { role, profile } = await getAccount(user);
         if (role !== "student") return location.replace(homeFor[role]);
+        // A returning student who is still logged in: one alert per visit.
+        if (!visitAlerted()) {
+          notifyAdmin("Student returned (already logged in)", {
+            student_name: profile.studentName, grade: profile.grade, email: profile.email
+          });
+        }
         $("title").textContent = `Welcome, ${profile.studentName}`;
         document.querySelectorAll("[data-field]").forEach((el) => { el.textContent = profile[el.dataset.field]; });
         $("details").hidden = false;
