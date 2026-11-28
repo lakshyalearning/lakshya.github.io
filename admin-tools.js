@@ -26,6 +26,12 @@ export function setupAdminTools() {
 
   // ---------- which subjects each student can see ----------
   let access = new Map();
+  // Headings come from the same list as the checkboxes, so they always line up.
+  $("access-head").replaceChildren(...["Student", "Grade", ...SUBJECTS].map((text) => {
+    const cell = document.createElement("th");
+    cell.textContent = text;
+    return cell;
+  }));
   function renderAccess() {
     const query = $("access-search").value.trim().toLowerCase();
     const found = [...people].filter(([, s]) => `${s.studentName} ${s.grade} ${s.email}`.toLowerCase().includes(query));
