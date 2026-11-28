@@ -48,6 +48,14 @@ body{background:#f7f8fc}
 .question.right div{color:#0b6b52}
 .question.wrong div{color:#8a1c1c}
 .score{font-size:1.25rem;font-weight:750}
+.subject-block{border:1px solid #e1e4f5;border-radius:10px;margin-bottom:14px;overflow:hidden}
+.subject-block summary{background:#e5e8ff;color:#27318a;font-weight:750;font-size:1.05rem;padding:12px 16px;cursor:pointer}
+.subject-block summary span{float:right;font-weight:500;font-size:.88rem}
+.subject-block .table-wrap{margin:0}
+.subject-block table{table-layout:fixed}
+.subject-block th:first-child{width:24%}
+.subject-block th:last-child{width:26%}
+.subject-block tr:last-child td{border-bottom:0}
 @media(max-width:600px){
   .toolbar{flex-direction:column}
   .profile{order:-1}
@@ -55,4 +63,9 @@ body{background:#f7f8fc}
   th,td{padding:9px 5px;font-size:.84rem}
   .panel td{min-width:0;overflow-wrap:anywhere}
   .panel th,.panel td:first-child{overflow-wrap:normal}
+}
+@media(max-width:600px){
+  .subject-block th:first-child{width:27%}
+  .subject-block th:last-child{width:28%}
+  .subject-block th{white-space:normal;overflow-wrap:normal}
 }

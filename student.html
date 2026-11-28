@@ -81,12 +81,7 @@
     <section id="lessons-panel" class="panel">
       <h2>Lessons Plan</h2>
       <input id="search" type="search" placeholder="Search by anything…" aria-label="Search lessons">
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Date</th><th>Inventory</th><th>Chapter</th><th>Test paper</th></tr></thead>
-          <tbody id="lesson-rows"></tbody>
-        </table>
-      </div>
+      <div id="lesson-groups"></div>
     </section>
 
     <section id="upload-panel" class="panel" hidden>
@@ -120,6 +115,7 @@
             fillTable, fileLink, paperLink, showDate } = await import("./auth.js");
     const { toJpeg, prepareUpload } = await import("./files.js");
     const { loadStudentTests } = await import("./student-tests.js");
+    const { SUBJECTS } = await import("./tests.js");
     let lessons = [];
     let uid = null;
 
@@ -132,12 +128,45 @@
       }
     }
 
-    function renderLessons() {
+    // One collapsible block of chapters for the given subject.
+    function subjectBlock(subject, items) {
+      const block = document.createElement("details");
+      block.className = "subject-block";
+      block.open = true;
+      const heading = document.createElement("summary");
+      const count = document.createElement("span");
+      count.textContent = items.length === 1 ? "1 chapter" : `${items.length} chapters`;
+      heading.append(subject, count);
+      const table = document.createElement("table");
+      const head = table.createTHead().insertRow();
+      for (const text of ["Date", "Chapter", "Test paper"]) {
+        const cell = document.createElement("th");
+        cell.textContent = text;
+        head.append(cell);
+      }
+      fillTable(table.createTBody(), items.map((l) => [showDate(l.date), l.chapter, paperLink(l.paperUrl)]), "");
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
+      wrap.append(table);
+      block.append(heading, wrap);
+      return block;
+    }
+
+    function renderLessons(problem) {
       const query = $("search").value.trim().toLowerCase();
       const found = lessons.filter((l) =>
         `${showDate(l.date)} ${l.subject} ${l.chapter}`.toLowerCase().includes(query));
-      fillTable($("lesson-rows"), found.map((l) => [showDate(l.date), l.subject, l.chapter, paperLink(l.paperUrl)]),
-        query ? "No matching lessons." : "No lessons have been added yet.");
+      const groups = new Map(SUBJECTS.map((s) => [s, []]));
+      for (const lesson of found) {
+        // Lessons typed earlier as "Math" belong with Maths.
+        const subject = /^maths?$/i.test(lesson.subject) ? "Maths" : lesson.subject;
+        if (!groups.has(subject)) groups.set(subject, []);
+        groups.get(subject).push(lesson);
+      }
+      const blocks = [...groups].filter(([, items]) => items.length).map(([subject, items]) => subjectBlock(subject, items));
+      const empty = document.createElement("p");
+      empty.textContent = problem || (query ? "No matching lessons." : "No lessons have been added yet.");
+      $("lesson-groups").replaceChildren(...(blocks.length ? blocks : [empty]));
     }
 
     async function loadLessons(grade) {
@@ -192,7 +221,7 @@
         // Each part loads on its own, so one problem does not blank the page.
         loadStudentTests(uid, profile.grade).catch((err) => say("subject-status", friendlyError(err.code)));
         loadPhoto().catch((err) => say("photo-status", friendlyError(err.code)));
-        loadLessons(profile.grade).catch((err) => fillTable($("lesson-rows"), [], friendlyError(err.code)));
+        loadLessons(profile.grade).catch((err) => renderLessons(friendlyError(err.code)));
         loadResults().catch((err) => fillTable($("result-rows"), [], friendlyError(err.code)));
       } catch (err) {
         say("message", friendlyError(err.code));
@@ -203,7 +232,7 @@
     $("upload-tab").addEventListener("click", () => showTab("upload"));
     $("mcq-tab").addEventListener("click", () => showTab("mcq"));
     $("papers-tab").addEventListener("click", () => showTab("papers"));
-    $("search").addEventListener("input", renderLessons);
+    $("search").addEventListener("input", () => renderLessons());
 
     $("photo-input").addEventListener("change", async () => {
       const file = $("photo-input").files[0];
