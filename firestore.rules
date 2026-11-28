@@ -15,6 +15,29 @@ service cloud.firestore {
       return value is string && value.size() > 0 && value.size() <= maxLength;
     }
 
+    function subjects() {
+      return ['Maths', 'English', 'Science', 'Social Studies', 'Computer Science'];
+    }
+
+    // A student sees an item only if it is switched on, matches their grade,
+    // and the admin has enabled that subject for them.
+    function canSee(item) {
+      return signedIn() && item.visible == true
+        && item.grade == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.grade
+        && item.subject in get(/databases/$(database)/documents/access/$(request.auth.uid)).data.subjects;
+    }
+
+    function validItem(item) {
+      return validText(item.grade, 20) && item.subject in subjects()
+        && validText(item.title, 100) && item.visible is bool
+        && item.createdAt == request.time;
+    }
+
+    function onlyVisibilityChanged() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visible'])
+        && request.resource.data.visible is bool;
+    }
+
     // Admins are added by hand in the Firebase console, never from the website.
     match /admins/{userId} {
       allow get: if signedIn() && request.auth.uid == userId;
@@ -90,6 +113,84 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow delete: if isAdmin();
       allow update: if false;
+    }
+
+    // Which subjects each student can see. Only admins change this.
+    match /access/{userId} {
+      allow get: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow list, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['subjects'])
+        && request.resource.data.subjects is list
+        && request.resource.data.subjects.hasOnly(subjects());
+    }
+
+    // MCQ questions (without answers).
+    match /quizzes/{quizId} {
+      allow read: if isAdmin() || canSee(resource.data);
+      allow create: if isAdmin() && validItem(request.resource.data)
+        && request.resource.data.keys().hasOnly(
+             ['grade', 'subject', 'title', 'questions', 'visible', 'createdAt'])
+        && request.resource.data.questions is list
+        && request.resource.data.questions.size() > 0
+        && request.resource.data.questions.size() <= 50;
+      allow update: if isAdmin() && onlyVisibilityChanged();
+      allow delete: if isAdmin();
+    }
+
+    // MCQ answers: a student can read them only after submitting that test.
+    match /keys/{quizId} {
+      allow get: if isAdmin() || (signedIn() &&
+        exists(/databases/$(database)/documents/attempts/$(request.auth.uid + '_' + quizId)));
+      allow list, delete: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['answers'])
+        && request.resource.data.answers is list;
+      allow update: if false;
+    }
+
+    // A student's submitted answers: once per test, never editable.
+    match /attempts/{attemptId} {
+      allow read: if signedIn() && (isAdmin() || resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'quizId', 'answers', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'quizId', 'answers', 'createdAt'])
+        && attemptId == request.auth.uid + '_' + request.resource.data.quizId
+        && canSee(get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data)
+        && request.resource.data.answers is list
+        && request.resource.data.answers.size() ==
+             get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.questions.size()
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Question paper details.
+    match /papers/{paperId} {
+      allow read: if isAdmin() || canSee(resource.data);
+      allow create: if isAdmin() && validItem(request.resource.data)
+        && request.resource.data.keys().hasOnly(
+             ['grade', 'subject', 'title', 'url', 'hasFile', 'visible', 'createdAt'])
+        && request.resource.data.hasFile is bool
+        && request.resource.data.url is string
+        && request.resource.data.url.size() <= 500
+        && (request.resource.data.url == '' || request.resource.data.url.matches('https://.*'));
+      allow update: if isAdmin() && onlyVisibilityChanged();
+      allow delete: if isAdmin();
+    }
+
+    // The uploaded question paper file, protected like its details.
+    match /paperFiles/{paperId} {
+      allow read: if isAdmin() ||
+        canSee(get(/databases/$(database)/documents/papers/$(paperId)).data);
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['fileName', 'type', 'data'])
+        && validText(request.resource.data.fileName, 100)
+        && request.resource.data.type in ['image/jpeg', 'application/pdf']
+        && validText(request.resource.data.data, 940000);
+      allow update: if false;
+      allow delete: if isAdmin();
     }
   }
 }

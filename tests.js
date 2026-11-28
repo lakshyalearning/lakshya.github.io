@@ -1,0 +1,75 @@
+// Subjects, the question format and the built-in sample questions.
+export const SUBJECTS = ["Maths", "English", "Science", "Social Studies", "Computer Science"];
+export const LETTERS = ["A", "B", "C", "D"];
+
+// Reads questions typed as:  question, then A) B) C) D), then "Answer: B".
+// A blank line separates one question from the next.
+export function parseQuestions(text) {
+  const blocks = text.replace(/\r/g, "").split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  if (!blocks.length) throw new Error("Please type at least one question.");
+  if (blocks.length > 50) throw new Error("A test can have up to 50 questions.");
+  const questions = [], answers = [];
+  blocks.forEach((block, index) => {
+    const fail = (why) => { throw new Error(`Question ${index + 1}: ${why}`); };
+    const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (lines.length !== 6) fail("it needs 6 lines: the question, options A, B, C, D, and the Answer line.");
+    const q = lines[0].replace(/^(Q\s*)?\d+\s*[.):]\s+/i, "");
+    const options = LETTERS.map((letter, i) => {
+      const match = lines[i + 1].match(new RegExp(`^${letter}\\s*[.):]\\s*(.+)$`, "i"));
+      if (!match) fail(`line ${i + 2} must start with "${letter})".`);
+      return match[1];
+    });
+    const answer = lines[5].match(/^Answer\s*[:=-]\s*([A-D])\s*$/i);
+    if (!answer) fail('the last line must look like "Answer: B".');
+    if (q.length > 500 || options.some((o) => o.length > 200)) fail("the text is too long.");
+    questions.push({ q, options });
+    answers.push(LETTERS.indexOf(answer[1].toUpperCase()));
+  });
+  return { questions, answers };
+}
+
+export const score = (chosen, correct) => correct.filter((value, i) => chosen[i] === value).length;
+
+// Each row: question, four options, position of the right one (0 = A).
+const sample = (rows) => ({
+  questions: rows.map(([q, a, b, c, d]) => ({ q, options: [a, b, c, d] })),
+  answers: rows.map((row) => row[5])
+});
+
+export const SAMPLE_TESTS = {
+  "Maths": sample([
+    ["What is 3/4 + 1/8?", "4/12", "7/8", "1/2", "5/8", 1],
+    ["If 2x + 5 = 17, what is x?", "11", "7", "6", "5", 2],
+    ["What is the sum of the angles of a triangle?", "180°", "90°", "270°", "360°", 0],
+    ["What is 15% of 200?", "15", "20", "25", "30", 3],
+    ["Which of these is a prime number?", "21", "27", "29", "33", 2]
+  ]),
+  "English": sample([
+    ["Which word is a noun in “The dog runs quickly”?", "runs", "dog", "quickly", "The", 1],
+    ["What is the past tense of “go”?", "goed", "gone", "going", "went", 3],
+    ["Which word means the same as “happy”?", "joyful", "angry", "tired", "worried", 0],
+    ["Choose the correct word: “She ___ to school every day.”", "go", "going", "goes", "gone", 2],
+    ["What is the opposite of “ancient”?", "old", "modern", "historic", "early", 1]
+  ]),
+  "Science": sample([
+    ["Which gas do plants take in during photosynthesis?", "Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen", 2],
+    ["At what temperature does water boil at sea level?", "100 °C", "50 °C", "0 °C", "212 °C", 0],
+    ["Which organ pumps blood around the body?", "Lungs", "Brain", "Liver", "Heart", 3],
+    ["What is the chemical formula of water?", "CO2", "H2O", "O2", "NaCl", 1],
+    ["What is the SI unit of force?", "Joule", "Watt", "Newton", "Pascal", 2]
+  ]),
+  "Social Studies": sample([
+    ["Which is the largest continent?", "Africa", "Asia", "Europe", "Antarctica", 1],
+    ["Who was the first Prime Minister of India?", "Jawaharlal Nehru", "Mahatma Gandhi", "Rajendra Prasad", "Sardar Patel", 0],
+    ["What is the line at 0° latitude called?", "Prime Meridian", "Tropic of Cancer", "Arctic Circle", "Equator", 3],
+    ["In which year did the Constitution of India come into effect?", "1947", "1949", "1950", "1952", 2],
+    ["What is the capital of Telangana?", "Warangal", "Hyderabad", "Vijayawada", "Nizamabad", 1]
+  ]),
+  "Computer Science": sample([
+    ["What does CPU stand for?", "Central Processing Unit", "Computer Personal Unit", "Central Program Utility", "Control Printing Unit", 0],
+    ["Which of these is an input device?", "Monitor", "Printer", "Keyboard", "Speaker", 2],
+    ["How many bits are in one byte?", "4", "8", "16", "32", 1],
+    ["Which language is used to structure web pages?", "HTML", "SQL", "Excel", "BIOS", 0],
+    ["What is the decimal number 5 in binary?", "100", "111", "110", "101", 3]
+  ])
+};

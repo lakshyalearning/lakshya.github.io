@@ -37,3 +37,12 @@ th{background:#f5f6fa}
 .login-card #lesson-form .btn{width:auto}
 .row-button{border:0;background:none;color:#8a1c1c;font:inherit;font-weight:700;cursor:pointer}
 .login-card td a{color:#5967d9;font-weight:700}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.tabs button{border:1px solid #d9dde4;background:#fff;border-radius:8px;padding:8px 14px;font:inherit;font-size:.92rem;font-weight:700;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:#18202b;border-color:#18202b;color:#fff}
+.login-card textarea{display:block;width:100%;margin-top:7px;border:1px solid #d9dde4;border-radius:8px;padding:11px;font:inherit;resize:vertical}
+.login-card section .btn{width:auto}
+.login-card .access-table input{width:20px;height:20px;margin:0 auto}
+.row-actions{display:flex;gap:10px}
+.login-card td .row-button,.row-actions .row-button{margin:0;padding:0}
+.preview-question{white-space:pre-line;border-bottom:1px solid #e7e8ea;padding:12px 0;overflow-wrap:anywhere}

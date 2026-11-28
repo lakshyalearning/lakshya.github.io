@@ -32,6 +32,22 @@ body{background:#f7f8fc}
 .panel .btn:disabled{background:#9aa1ad}
 .panel td{white-space:normal;min-width:90px;vertical-align:top}
 .panel a{color:#5967d9;font-weight:700}
+.action.blue{background:#1766a6}
+.action.brown{background:#9a4a1c}
+.my-subjects{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:18px}
+.my-subjects ul{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.my-subjects li{background:#e5e8ff;color:#27318a;border-radius:20px;padding:4px 14px;font-weight:700;font-size:.9rem}
+.my-subjects p{margin:0;color:#8a1c1c}
+.panel h3{overflow-wrap:anywhere}
+.row-button{border:0;background:none;color:#5967d9;font:inherit;font-weight:700;cursor:pointer;padding:0;text-align:left}
+.question{display:block;border:0;border-top:1px solid #e7e8ea;margin:0;padding:14px 0;min-width:0;overflow-wrap:anywhere}
+.question legend{float:left;width:100%;font-weight:700;margin-bottom:8px}
+.question legend+*{clear:both}
+.panel label.option{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:0 0 8px}
+.panel label.option input{display:inline-block;width:auto;margin:6px 0 0}
+.question.right div{color:#0b6b52}
+.question.wrong div{color:#8a1c1c}
+.score{font-size:1.25rem;font-weight:750}
 @media(max-width:600px){
   .toolbar{flex-direction:column}
   .profile{order:-1}

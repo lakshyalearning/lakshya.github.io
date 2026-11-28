@@ -39,6 +39,8 @@
       <div class="actions">
         <button id="lessons-tab" class="action green" type="button" aria-pressed="true">Lessons Plan 📖</button>
         <button id="upload-tab" class="action purple" type="button" aria-pressed="false">Upload Test Result 📁</button>
+        <button id="mcq-tab" class="action blue" type="button" aria-pressed="false" hidden>MCQ Test 📝</button>
+        <button id="papers-tab" class="action brown" type="button" aria-pressed="false" hidden>Question Papers 📄</button>
       </div>
       <div class="profile">
         <div class="avatar"><img id="photo" alt="Your profile picture" hidden><span id="initial" aria-hidden="true"></span></div>
@@ -46,6 +48,35 @@
         <p id="photo-status" role="status"></p>
       </div>
     </div>
+
+    <div class="my-subjects">
+      <strong>My subjects:</strong>
+      <ul id="subjects"></ul>
+      <span id="no-subjects" hidden>Your subjects will appear once the academy enables them.</span>
+      <p id="subject-status" role="status"></p>
+    </div>
+
+    <section id="mcq-panel" class="panel" hidden>
+      <h2>MCQ Test</h2>
+      <div id="quiz-list" class="table-wrap">
+        <table>
+          <thead><tr><th>Subject</th><th>Test</th><th>Questions</th><th></th></tr></thead>
+          <tbody id="quiz-rows"></tbody>
+        </table>
+      </div>
+      <div id="quiz-view"></div>
+      <p id="quiz-status" role="status"></p>
+    </section>
+
+    <section id="papers-panel" class="panel" hidden>
+      <h2>Question Papers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Subject</th><th>Paper</th><th>File</th></tr></thead>
+          <tbody id="paper-rows"></tbody>
+        </table>
+      </div>
+    </section>
 
     <section id="lessons-panel" class="panel">
       <h2>Lessons Plan</h2>
@@ -84,56 +115,18 @@
 
 <script type="module">
   const $ = (id) => document.getElementById(id);
-  const MAX_BYTES = 700000;
-
-  // Shrinks a picture in the browser and returns it as a JPEG data address.
-  async function toJpeg(file, size, quality, square) {
-    const picture = await createImageBitmap(file);
-    const side = Math.min(picture.width, picture.height);
-    const sw = square ? side : picture.width, sh = square ? side : picture.height;
-    const scale = Math.min(1, size / Math.max(sw, sh));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(sw * scale));
-    canvas.height = Math.max(1, Math.round(sh * scale));
-    const paint = canvas.getContext("2d");
-    paint.fillStyle = "#fff";
-    paint.fillRect(0, 0, canvas.width, canvas.height);
-    paint.drawImage(picture, (picture.width - sw) / 2, (picture.height - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", quality);
-  }
-
-  const base64Of = (file) => new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(",")[1]);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-
-  async function prepareUpload(file) {
-    if (file.type === "application/pdf") {
-      if (file.size > MAX_BYTES) throw new Error("This PDF is larger than 700 KB. Please upload a smaller file or a photo.");
-      return { type: "application/pdf", fileName: file.name.slice(-100), data: await base64Of(file) };
-    }
-    if (!file.type.startsWith("image/")) throw new Error("Please choose a photo or a PDF.");
-    for (const [size, quality] of [[1800, 0.8], [1500, 0.7], [1200, 0.6], [900, 0.5]]) {
-      const data = (await toJpeg(file, size, quality, false)).split(",")[1];
-      if (data.length * 0.75 <= MAX_BYTES) {
-        return { type: "image/jpeg", fileName: `${file.name.replace(/\.[^.]*$/, "").slice(0, 90)}.jpg`, data };
-      }
-    }
-    throw new Error("This photo is too large. Please choose a smaller one.");
-  }
-
   async function start() {
     const { auth, db, fb, store, getAccount, homeFor, notifyAdmin, visitAlerted, friendlyError,
             fillTable, fileLink, paperLink, showDate } = await import("./auth.js");
+    const { toJpeg, prepareUpload } = await import("./files.js");
+    const { loadStudentTests } = await import("./student-tests.js");
     let lessons = [];
     let uid = null;
 
     const say = (id, text) => { $(id).textContent = text; $(id).hidden = !text; };
 
     function showTab(name) {
-      for (const tab of ["lessons", "upload"]) {
+      for (const tab of ["lessons", "upload", "mcq", "papers"]) {
         $(`${tab}-panel`).hidden = tab !== name;
         $(`${tab}-tab`).setAttribute("aria-pressed", tab === name);
       }
@@ -197,6 +190,7 @@
         $("home").hidden = false;
         say("message", "");
         // Each part loads on its own, so one problem does not blank the page.
+        loadStudentTests(uid, profile.grade).catch((err) => say("subject-status", friendlyError(err.code)));
         loadPhoto().catch((err) => say("photo-status", friendlyError(err.code)));
         loadLessons(profile.grade).catch((err) => fillTable($("lesson-rows"), [], friendlyError(err.code)));
         loadResults().catch((err) => fillTable($("result-rows"), [], friendlyError(err.code)));
@@ -207,6 +201,8 @@
 
     $("lessons-tab").addEventListener("click", () => showTab("lessons"));
     $("upload-tab").addEventListener("click", () => showTab("upload"));
+    $("mcq-tab").addEventListener("click", () => showTab("mcq"));
+    $("papers-tab").addEventListener("click", () => showTab("papers"));
     $("search").addEventListener("input", renderLessons);
 
     $("photo-input").addEventListener("change", async () => {
