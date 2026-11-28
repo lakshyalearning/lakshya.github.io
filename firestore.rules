@@ -35,7 +35,7 @@ service cloud.firestore {
         && validText(request.resource.data.parentName, 80)
         && validText(request.resource.data.phone, 20)
         && request.resource.data.grade in
-             ['Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'IIT-JEE', 'NEET', 'SAT']
+             ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'IIT-JEE', 'NEET', 'SAT']
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.createdAt == request.time;
 
