@@ -475,3 +475,6 @@ nav a{text-decoration:none;color:#4e5867;font-size:1rem}
   .brand{font-size:.92rem}
   .brand img{height:34px}
 }
+
+/* Keep "My Home" on one line on small phones. */
+nav a[data-account]{white-space:nowrap}

@@ -20,8 +20,23 @@ export const store = dbSdk;
 export const auth = fb.getAuth(app);
 export const db = store.getFirestore(app);
 
+// Remembers this person's own page, so the public menu can show "My Home" (see nav.js).
+function rememberHome(page) {
+  try {
+    if (page) localStorage.setItem("lakshyaHome", page);
+    else localStorage.removeItem("lakshyaHome");
+  } catch {}
+}
+fb.onAuthStateChanged(auth, (user) => { if (!user) rememberHome(null); });
+
 // Returns { role: "admin" | "student" | "none", profile }
 export async function getAccount(user) {
+  const found = await findAccount(user);
+  rememberHome(found.role === "none" ? null : homeFor[found.role]);
+  return found;
+}
+
+async function findAccount(user) {
   const admin = await store.getDoc(store.doc(db, "admins", user.uid));
   if (admin.exists()) return { role: "admin", profile: null };
   const student = await store.getDoc(store.doc(db, "students", user.uid));

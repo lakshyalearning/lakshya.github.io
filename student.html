@@ -23,8 +23,8 @@
     <div id="city-row"><span aria-hidden="true">📍</span><span data-field="city"></span></div>
   </address>
   <nav class="zone" aria-label="Student">
-    <a class="zone-label" href="student.html" aria-current="page">STUDENT ZONE</a>
-    <a href="index.html">Home</a>
+    <a class="zone-label" href="student.html" aria-current="page" data-home>STUDENT ZONE</a>
+    <a href="student.html" data-home>Home</a>
     <button id="logout-button" type="button" hidden>Log out</button>
   </nav>
 </header>
@@ -35,7 +35,7 @@
 
   <div id="home" hidden>
     <div class="toolbar">
-      <a class="brand" href="index.html"><img src="logo.jpg" alt=""><span class="brand-text">Lakshya Learning<span> Academy</span></span></a>
+      <a class="brand" href="student.html" data-home><img src="logo.jpg" alt=""><span class="brand-text">Lakshya Learning<span> Academy</span></span></a>
       <div class="actions">
         <button id="lessons-tab" class="action green" type="button" aria-pressed="true">Lessons Plan 📖</button>
         <button id="upload-tab" class="action purple" type="button" aria-pressed="false">Upload Test Result 📁</button>
@@ -237,6 +237,14 @@
     $("mcq-tab").addEventListener("click", () => showTab("mcq"));
     $("papers-tab").addEventListener("click", () => showTab("papers"));
     $("search").addEventListener("input", () => renderLessons());
+
+    // Home stays on this page and goes back to the first view.
+    document.querySelectorAll("[data-home]").forEach((link) => link.addEventListener("click", (event) => {
+      if ($("home").hidden) return;
+      event.preventDefault();
+      showTab("lessons");
+      scrollTo(0, 0);
+    }));
 
     $("photo-input").addEventListener("change", async () => {
       const file = $("photo-input").files[0];
