@@ -2,6 +2,7 @@
 import { db, store, friendlyError, GRADES, fillTable, fileLink, paperLink } from "./auth.js";
 import { SUBJECTS, LETTERS, SAMPLE_TESTS, parseQuestions, score } from "./tests.js";
 import { prepareUpload } from "./files.js";
+import { addLogo } from "./stamp.js";
 import { button } from "./student-tests.js";
 
 const $ = (id) => document.getElementById(id);
@@ -197,7 +198,7 @@ export function setupAdminTools() {
       $("paper-button").disabled = true;
       try {
         say("paper-status", "Uploading…");
-        const file = chosen ? await prepareUpload(chosen) : null;
+        const file = chosen ? await prepareUpload(await addLogo(chosen)) : null;
         const paper = store.doc(store.collection(db, "papers"));
         const batch = store.writeBatch(db);
         batch.set(paper, { grade: $("paper-grade").value, subject: $("paper-subject").value, title, url,
