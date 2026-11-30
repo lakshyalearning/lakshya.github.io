@@ -1,0 +1,26 @@
+/* Progress bars, used on the student page and the admin Progress tab. */
+.progress-row{margin-top:14px;text-align:left}
+.progress-line{display:flex;justify-content:space-between;gap:10px;font-size:.84rem;color:#4e5867}
+.progress-line strong{color:#18202b;font-size:.92rem}
+.track{height:12px;margin:5px 0;border-radius:20px;background:#e3e6ee;overflow:hidden}
+.fill{height:100%;border-radius:20px;background:#0f8a6c;transition:width .4s}
+.progress-row.mcq .fill{background:#1766a6}
+.progress-row.sheets .fill{background:#9a4a1c}
+.level{font-weight:750}
+.progress-tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.progress-tabs button{border:0;border-radius:20px;background:#e5e8ff;color:#27318a;font:inherit;font-weight:750;font-size:.82rem;padding:6px 12px;cursor:pointer}
+.progress-tabs button[aria-pressed="true"]{background:#5967d9;color:#fff}
+.progress-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:20px}
+.progress-grid>div{border:1px solid #d9dde4;border-radius:10px;padding:14px}
+.progress-grid h3{margin:0;font-size:1.05rem}
+.chapter-group{border:0;border-top:1px solid #e7e8ea;margin:0;padding:12px 0;min-width:0;text-align:left}
+.chapter-group legend{float:left;width:100%;font-weight:750;margin-bottom:8px}
+.chapter-group legend+*{clear:both}
+.login-card .chapter-group label{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:0 0 8px;overflow-wrap:anywhere}
+.login-card .chapter-group input{display:inline-block;flex:none;width:20px;height:20px;margin:2px 0 0}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+/* Keep the Undo button on screen on phones. */
+.login-card .progress-sheets th,.login-card .progress-sheets td{white-space:normal}
+@media(max-width:600px){
+  .login-card .progress-sheets th,.login-card .progress-sheets td{padding:9px 5px;font-size:.84rem}
+}

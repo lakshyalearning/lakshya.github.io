@@ -4,6 +4,7 @@ import { SUBJECTS, LETTERS, SAMPLE_TESTS, parseQuestions, score } from "./tests.
 import { prepareUpload } from "./files.js";
 import { addLogo } from "./stamp.js";
 import { button } from "./student-tests.js";
+import { setupAdminProgress } from "./admin-progress.js";
 
 const $ = (id) => document.getElementById(id);
 const say = (id, text) => { $(id).textContent = text; };
@@ -14,6 +15,7 @@ const order = (a, b) => GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade)
 export function setupAdminTools() {
   let people = new Map();
   let quizzes = [];
+  const loadProgress = setupAdminProgress();
 
   document.querySelectorAll("select[data-grades]").forEach((s) => s.append(...GRADES.map((g) => new Option(g))));
   document.querySelectorAll("select[data-subjects]").forEach((s) => s.append(...SUBJECTS.map((x) => new Option(x))));
@@ -245,5 +247,6 @@ export function setupAdminTools() {
     run("quiz-status", loadQuizzes);
     run("paper-status", loadPapers);
     run("score-status", loadScores);
+    loadProgress(students);
   };
 }

@@ -1,6 +1,7 @@
 // MCQ tests and question papers on the student page.
 import { db, store, friendlyError, fillTable, fileLink, paperLink } from "./auth.js";
 import { SUBJECTS, LETTERS, score } from "./tests.js";
+import { PASS, passed, percentOf, makePart } from "./progress.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -20,12 +21,14 @@ const make = (tag, text, className) => {
   return el;
 };
 
-export async function loadStudentTests(uid, grade) {
+// `report` sends each piece of progress to the "My progress" card.
+export async function loadStudentTests(uid, grade, report) {
   const access = await store.getDoc(store.doc(db, "access", uid));
   const allowed = access.exists() ? access.data().subjects : [];
   const subjects = SUBJECTS.filter((s) => allowed.includes(s));
   $("subjects").replaceChildren(...subjects.map((s) => make("li", s)));
   $("no-subjects").hidden = subjects.length > 0;
+  report({ subjects });
 
   // One request per subject, asking only for what the rules allow this student to see.
   const visible = async (name) => (await Promise.all(subjects.map((subject) => store.getDocs(store.query(
@@ -35,36 +38,122 @@ export async function loadStudentTests(uid, grade) {
 
   const bySubject = (a, b) => SUBJECTS.indexOf(a.subject) - SUBJECTS.indexOf(b.subject) || a.title.localeCompare(b.title);
 
-  async function loadPapers() {
-    const papers = (await visible("papers")).sort(bySubject);
-    $("papers-tab").hidden = !papers.length;
+  const mine = (name) => store.getDocs(store.query(store.collection(db, name), store.where("uid", "==", uid)));
+  const reportProblem = (kind) => (err) => {
+    report({ [kind]: { problem: friendlyError(err.code) } });
+    throw err;
+  };
+
+  // ---------- question papers (worksheets) ----------
+  let papers = [];
+  let worksheets = null; // paper id -> marks, or null when they could not be loaded
+
+  function drawPapers() {
     fillTable($("paper-rows"), papers.map((p) => {
-      if (!p.hasFile) return [p.subject, p.title, paperLink(p.url)];
-      const get = button("Get file", async () => {
-        get.disabled = true;
-        try {
-          const file = await store.getDoc(store.doc(db, "paperFiles", p.id));
-          get.replaceWith(fileLink(file.data()));
-        } catch (err) {
-          get.textContent = friendlyError(err.code);
-        }
-      });
-      return [p.subject, p.title, get];
+      let file = p.hasFile ? null : paperLink(p.url);
+      if (p.hasFile) {
+        file = button("Get file", async () => {
+          file.disabled = true;
+          try {
+            const saved = await store.getDoc(store.doc(db, "paperFiles", p.id));
+            file.replaceWith(fileLink(saved.data()));
+          } catch (err) {
+            file.textContent = friendlyError(err.code);
+          }
+        });
+      }
+      const result = worksheets?.get(p.id);
+      let status = "—";
+      if (result) status = make("span", `✔ ${result.marks} / ${result.total}`, "done");
+      else if (worksheets) status = button("Add my marks", () => askMarks(p));
+      return [p.subject, p.title, file, status];
     }), "No question papers yet.");
   }
 
+  function reportSheets() {
+    report({ sheets: makePart(papers, worksheets.keys()) });
+  }
+
+  function askMarks(paper) {
+    $("marks-form").reset();
+    $("marks-form").hidden = false;
+    $("marks-name").textContent = `${paper.subject}: ${paper.title}`;
+    $("marks-status").textContent = "";
+    $("marks-got").focus();
+    $("marks-form").onsubmit = async (event) => {
+      event.preventDefault();
+      const marks = Number($("marks-got").value);
+      const total = Number($("marks-total").value);
+      const say = (text) => { $("marks-status").textContent = text; };
+      if (marks > total) return say("The marks you got cannot be more than the total marks.");
+      if (!passed(marks, total)) {
+        const needed = Math.ceil(total * PASS / 50) / 2;
+        return say(`You scored ${percentOf(marks, total)}%. You need ${PASS}% (at least ${needed} out of ${total}) to complete it.`);
+      }
+      $("marks-save").disabled = true;
+      try {
+        await store.setDoc(store.doc(db, "worksheetDone", `${uid}_${paper.id}`),
+          { uid, paperId: paper.id, marks, total, createdAt: store.serverTimestamp() });
+        worksheets.set(paper.id, { marks, total });
+        $("marks-form").hidden = true;
+        say(`Well done! "${paper.title}" is completed.`);
+        drawPapers();
+        reportSheets();
+      } catch (err) {
+        say(friendlyError(err.code));
+      } finally {
+        $("marks-save").disabled = false;
+      }
+    };
+  }
+
+  $("marks-cancel").onclick = () => {
+    $("marks-form").hidden = true;
+    $("marks-status").textContent = "";
+  };
+
+  async function loadPapers() {
+    papers = (await visible("papers").catch(reportProblem("sheets"))).sort(bySubject);
+    $("papers-tab").hidden = !papers.length;
+    drawPapers();
+    const done = await mine("worksheetDone").catch(reportProblem("sheets"));
+    worksheets = new Map(done.docs.map((d) => [d.data().paperId, d.data()]));
+    drawPapers();
+    reportSheets();
+  }
+
+  // ---------- MCQ tests ----------
+  let quizzes = [];
+  let attempts = new Map();
+  const percents = new Map(); // quiz id -> score in percent
+
+  const reportQuizzes = () => report({ mcq: makePart(quizzes,
+    quizzes.filter((q) => percents.get(q.id) >= PASS).map((q) => q.id)) });
+
+  // The answers can be read only for tests this student has submitted.
+  const readKey = async (quizId) => (await store.getDoc(store.doc(db, "keys", quizId))).data().answers;
+
   async function loadQuizzes() {
-    const quizzes = (await visible("quizzes")).sort(bySubject);
-    const mine = await store.getDocs(store.query(store.collection(db, "attempts"), store.where("uid", "==", uid)));
-    const attempts = new Map(mine.docs.map((d) => [d.data().quizId, d.data()]));
+    quizzes = (await visible("quizzes")).sort(bySubject);
+    const saved = await mine("attempts");
+    attempts = new Map(saved.docs.map((d) => [d.data().quizId, d.data()]));
+    percents.clear();
+    await Promise.all(quizzes.filter((q) => attempts.has(q.id)).map(async (q) => {
+      // One test with a problem must not hide the other tests.
+      const key = await readKey(q.id).catch(() => null);
+      if (key) percents.set(q.id, percentOf(score(attempts.get(q.id).answers, key), key.length));
+    }));
+    reportQuizzes();
     $("mcq-tab").hidden = !quizzes.length;
     $("quiz-view").replaceChildren();
     $("quiz-list").hidden = false;
     fillTable($("quiz-rows"), quizzes.map((quiz) => {
       const attempt = attempts.get(quiz.id);
-      const action = attempt
-        ? button("View result", () => showResult(quiz, attempt.answers))
-        : button("Start test", () => showTest(quiz));
+      if (!attempt) return [quiz.subject, quiz.title, String(quiz.questions.length), button("Start test", () => showTest(quiz))];
+      const percent = percents.get(quiz.id);
+      const action = make("span");
+      action.append(button("View result", () => showResult(quiz, attempt.answers)));
+      if (percent !== undefined) action.append(percent >= PASS ? make("span", `✔ Completed ${percent}%`, "done") : make("span", `${percent}% (need ${PASS}%)`, "not-done"));
       return [quiz.subject, quiz.title, String(quiz.questions.length), action];
     }), "No tests yet.");
   }
@@ -117,8 +206,13 @@ export async function loadStudentTests(uid, grade) {
     open(`${quiz.subject}: ${quiz.title}`);
     try {
       // The database releases the answers only after this student has submitted.
-      const key = (await store.getDoc(store.doc(db, "keys", quiz.id))).data().answers;
-      $("quiz-view").append(make("p", `Your score: ${score(answers, key)} out of ${key.length}`, "score"));
+      const key = await readKey(quiz.id);
+      const right = score(answers, key);
+      percents.set(quiz.id, percentOf(right, key.length));
+      reportQuizzes();
+      $("quiz-view").append(make("p", `Your score: ${right} out of ${key.length}`, "score"),
+        passed(right, key.length) ? make("p", "✔ Test completed. Well done!", "done")
+          : make("p", `You need ${PASS}% to complete this test. Ask your teacher to allow a retake.`));
       quiz.questions.forEach((question, i) => {
         const right = answers[i] === key[i];
         const box = make("div", "", `question ${right ? "right" : "wrong"}`);
@@ -134,6 +228,9 @@ export async function loadStudentTests(uid, grade) {
 
   await Promise.all([
     loadPapers().catch((err) => ($("subject-status").textContent = friendlyError(err.code))),
-    loadQuizzes().catch((err) => ($("subject-status").textContent = friendlyError(err.code)))
+    loadQuizzes().catch((err) => {
+      report({ mcq: { problem: friendlyError(err.code) } });
+      $("subject-status").textContent = friendlyError(err.code);
+    })
   ]);
 }

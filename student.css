@@ -6,7 +6,7 @@ body{background:#f7f8fc}
 .student-top nav.zone a{display:inline;font-size:.95rem}
 .student-top nav.zone .zone-label{border:1px solid #9aa1ad;border-radius:5px;padding:7px 12px;font-weight:750;color:#18202b}
 .zone button{border:0;background:none;color:#5967d9;font:inherit;font-weight:750;cursor:pointer}
-.student-main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:26px 20px 50px}
+.student-main{flex:1;width:100%;max-width:1180px;margin:0 auto;padding:26px 20px 50px}
 .student-main h1{text-align:center;font-size:1.8rem;margin:0 0 20px;overflow-wrap:anywhere}
 .notice{text-align:center;color:#626d7c}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px}
@@ -54,9 +54,22 @@ body{background:#f7f8fc}
 #chapter-table table{table-layout:fixed}
 #chapter-table th:first-child{width:24%}
 #chapter-table th:last-child{width:26%}
+#home:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:24px}
+.content{grid-column:1;grid-row:1;min-width:0}
+.side{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:16px;min-width:0}
+.progress-card{background:#fff;border-radius:14px;padding:18px;box-shadow:0 10px 30px #18202b12}
+.progress-card h2{font-size:1.15rem;margin:0 0 12px;letter-spacing:0;text-align:center}
+.progress-card p{margin:12px 0 0;font-size:.88rem;color:#626d7c;text-align:center}
+#marks-form{border-top:2px solid #e7e8ea;padding-top:6px;max-width:460px}
+#marks-form .row-button{margin-left:16px}
+.done{display:block;color:#0b6b52;font-weight:700}
+.not-done{display:block;color:#626d7c;font-size:.82rem}
+@media(max-width:860px){
+  #home:not([hidden]){grid-template-columns:minmax(0,1fr)}
+  .side,.content{grid-column:1;grid-row:auto}
+}
 @media(max-width:600px){
   .toolbar{flex-direction:column}
-  .profile{order:-1}
   .panel{padding:16px}
   th,td{padding:9px 5px;font-size:.84rem}
   .panel td{min-width:0;overflow-wrap:anywhere}
@@ -67,4 +80,13 @@ body{background:#f7f8fc}
   #chapter-table th:first-child{width:27%}
   #chapter-table th:last-child{width:28%}
   #chapter-table th{white-space:normal;overflow-wrap:normal}
+}
+/* Phones: show each question paper as a small card, so words are not cut. */
+@media(max-width:600px){
+  #papers-panel table,#papers-panel tbody{display:block;width:100%}
+  #papers-panel thead{display:none}
+  #papers-panel tr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px;padding:12px 0;border-bottom:1px solid #e7e8ea}
+  #papers-panel td{display:block;border:0;padding:0;font-size:.95rem}
+  #papers-panel td:first-child{width:100%;font-weight:750}
+  #papers-panel td:nth-child(2){width:100%}
 }

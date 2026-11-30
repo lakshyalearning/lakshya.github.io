@@ -8,6 +8,7 @@
 <link rel="icon" type="image/jpeg" href="logo.jpg">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="account.css">
+<link rel="stylesheet" href="progress.css">
 </head>
 <body>
 <div class="partner-bar">
@@ -38,6 +39,7 @@
       <button type="button" data-tab="papers" aria-pressed="false">Question papers</button>
       <button type="button" data-tab="lessons" aria-pressed="false">Lessons</button>
       <button type="button" data-tab="results" aria-pressed="false">Results</button>
+      <button type="button" data-tab="progress" aria-pressed="false">Progress</button>
     </div>
     <div id="panel" data-section="students" hidden>
       <h2>Registered students</h2>
@@ -130,6 +132,26 @@
           <tbody id="lesson-rows"></tbody>
         </table>
       </div>
+      </section>
+
+      <section data-section="progress" hidden>
+        <h2>Student progress</h2>
+        <label>Student<select id="progress-student"><option value="">Select a student</option></select></label>
+        <p id="progress-status" role="status"></p>
+        <div id="progress-detail" hidden>
+          <div id="progress-overview" class="progress-grid"></div>
+          <h2>Completed chapters</h2>
+          <p>Tick a chapter when the student has completed it. Changes save immediately.</p>
+          <div id="progress-chapters"></div>
+          <h2>Completed worksheets</h2>
+          <p>Marks are entered by the student. Press Undo if they are not correct.</p>
+          <div class="table-wrap">
+            <table class="progress-sheets">
+              <thead><tr><th>Worksheet</th><th>Marks</th><th></th></tr></thead>
+              <tbody id="progress-sheet-rows"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <section data-section="results" hidden>

@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="account.css">
 <link rel="stylesheet" href="student.css">
+<link rel="stylesheet" href="progress.css">
 </head>
 <body>
 <div class="partner-bar">
@@ -34,6 +35,20 @@
   <p id="message" class="notice" role="status">Loading…</p>
 
   <div id="home" hidden>
+    <aside class="side">
+      <div class="profile">
+        <div class="avatar"><img id="photo" alt="Your profile picture" hidden><span id="initial" aria-hidden="true"></span></div>
+        <label class="photo-button">Change photo<input id="photo-input" type="file" accept="image/*"></label>
+        <p id="photo-status" role="status"></p>
+      </div>
+      <section class="progress-card" aria-labelledby="progress-title">
+        <h2 id="progress-title">My progress</h2>
+        <div id="progress-tabs" class="progress-tabs" role="group" aria-label="Choose a subject for progress"></div>
+        <div id="progress-bars"></div>
+      </section>
+    </aside>
+
+    <div class="content">
     <div class="toolbar">
       <a class="brand" href="student.html" data-home><img src="logo.jpg" alt=""><span class="brand-text">Lakshya Learning<span> Academy</span></span></a>
       <div class="actions">
@@ -41,11 +56,6 @@
         <button id="upload-tab" class="action purple" type="button" aria-pressed="false">Upload Test Result 📁</button>
         <button id="mcq-tab" class="action blue" type="button" aria-pressed="false" hidden>MCQ Test 📝</button>
         <button id="papers-tab" class="action brown" type="button" aria-pressed="false" hidden>Question Papers 📄</button>
-      </div>
-      <div class="profile">
-        <div class="avatar"><img id="photo" alt="Your profile picture" hidden><span id="initial" aria-hidden="true"></span></div>
-        <label class="photo-button">Change photo<input id="photo-input" type="file" accept="image/*"></label>
-        <p id="photo-status" role="status"></p>
       </div>
     </div>
 
@@ -72,10 +82,19 @@
       <h2>Question Papers</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Subject</th><th>Paper</th><th>File</th></tr></thead>
+          <thead><tr><th>Subject</th><th>Paper</th><th>File</th><th>Completed</th></tr></thead>
           <tbody id="paper-rows"></tbody>
         </table>
       </div>
+      <form id="marks-form" hidden>
+        <h3 id="marks-name"></h3>
+        <p>A worksheet is completed when you score 80% or more. Your teacher can check your marks.</p>
+        <label>Marks you got<input id="marks-got" type="number" min="0" max="1000" step="0.5" required></label>
+        <label>Total marks<input id="marks-total" type="number" min="1" max="1000" step="0.5" required></label>
+        <button id="marks-save" class="btn dark" type="submit">Save</button>
+        <button id="marks-cancel" class="row-button" type="button">Cancel</button>
+      </form>
+      <p id="marks-status" role="status"></p>
     </section>
 
     <section id="lessons-panel" class="panel">
@@ -107,6 +126,7 @@
         </table>
       </div>
     </section>
+    </div>
   </div>
 </main>
 
@@ -123,6 +143,9 @@
     const { toJpeg, prepareUpload } = await import("./files.js");
     const { loadStudentTests } = await import("./student-tests.js");
     const { SUBJECTS } = await import("./tests.js");
+    const { progressCard, chapterPart, chapterKey } = await import("./progress.js");
+    const report = progressCard($("progress-tabs"), $("progress-bars"));
+    let completedChapters = new Set();
     let lessons = [];
     let uid = null;
 
@@ -170,12 +193,24 @@
       $("lesson-empty").hidden = !!shown;
       $("lesson-empty").textContent = problem || (query ? "No matching lessons." : "No lessons have been added yet.");
       fillTable($("lesson-rows"),
-        (groups.get(shown) || []).map((l) => [showDate(l.date), l.chapter, paperLink(l.paperUrl)]), "");
+        (groups.get(shown) || []).map((l) => [showDate(l.date),
+          completedChapters.has(chapterKey(l.subject, l.chapter)) ? `${l.chapter} ✔ Completed` : l.chapter,
+          paperLink(l.paperUrl)]), "");
     }
 
     async function loadLessons(grade) {
       const result = await store.getDocs(store.query(store.collection(db, "lessons"), store.where("grade", "==", grade)));
       lessons = result.docs.map((d) => d.data()).sort((a, b) => b.date.localeCompare(a.date));
+      renderLessons();
+    }
+
+    // The teacher marks chapters as completed from the admin page.
+    async function loadChapterProgress(lessonsLoaded) {
+      await lessonsLoaded;
+      const saved = await store.getDoc(store.doc(db, "chapterProgress", uid));
+      const part = chapterPart(lessons, saved.exists() ? saved.data().chapters : []);
+      completedChapters = part.done;
+      report({ chapters: part });
       renderLessons();
     }
 
@@ -223,9 +258,15 @@
         $("home").hidden = false;
         say("message", "");
         // Each part loads on its own, so one problem does not blank the page.
-        loadStudentTests(uid, profile.grade).catch((err) => say("subject-status", friendlyError(err.code)));
+        loadStudentTests(uid, profile.grade, report).catch((err) => {
+          const problem = friendlyError(err.code);
+          say("subject-status", problem);
+          report({ mcq: { problem }, sheets: { problem } });
+        });
         loadPhoto().catch((err) => say("photo-status", friendlyError(err.code)));
-        loadLessons(profile.grade).catch((err) => renderLessons(friendlyError(err.code)));
+        const lessonsLoaded = loadLessons(profile.grade);
+        lessonsLoaded.catch((err) => renderLessons(friendlyError(err.code)));
+        loadChapterProgress(lessonsLoaded).catch((err) => report({ chapters: { problem: friendlyError(err.code) } }));
         loadResults().catch((err) => fillTable($("result-rows"), [], friendlyError(err.code)));
       } catch (err) {
         say("message", friendlyError(err.code));
