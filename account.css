@@ -46,3 +46,15 @@ th{background:#f5f6fa}
 .row-actions{display:flex;gap:10px}
 .login-card td .row-button,.row-actions .row-button{margin:0;padding:0}
 .preview-question{white-space:pre-line;border-bottom:1px solid #e7e8ea;padding:12px 0;overflow-wrap:anywhere}
+/* Logged-in header: My Home and Log out stay visible on every screen size. */
+nav.account-nav{align-items:center}
+nav.account-nav a{display:inline;white-space:nowrap}
+.account-nav button{border:0;background:none;padding:4px 0;color:#5967d9;font:inherit;font-weight:750;white-space:nowrap;cursor:pointer}
+@media(max-width:600px){
+  .account-nav button{font-size:.92rem}
+}
+/* Very small phones: leave room for the academy name beside the two links. */
+@media(max-width:360px){
+  nav.account-nav{gap:8px}
+  nav.account-nav a,.account-nav button{font-size:.84rem}
+}

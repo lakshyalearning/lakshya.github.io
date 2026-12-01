@@ -1,5 +1,5 @@
 // Keeps the public menu in step with login: while someone is logged in on this
-// device, "Login" becomes "My Home" and opens that person's own page.
+// device, "Login" becomes "My Home" and the other menus are hidden.
 const PAGES = ["student.html", "admin.html"];
 
 function sync() {
@@ -10,6 +10,8 @@ function sync() {
   const known = PAGES.includes(home);
   link.textContent = known ? "My Home" : "Login";
   link.setAttribute("href", known ? home : "login.html");
+  // Items marked data-guest are only for visitors who are not logged in.
+  document.documentElement.classList.toggle("signed-in", known);
 }
 
 sync();

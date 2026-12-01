@@ -478,3 +478,6 @@ nav a{text-decoration:none;color:#4e5867;font-size:1rem}
 
 /* Keep "My Home" on one line on small phones. */
 nav a[data-account]{white-space:nowrap}
+
+/* While logged in, hide the menus and buttons meant for visitors (see nav.js). */
+.signed-in [data-guest]{display:none!important}
