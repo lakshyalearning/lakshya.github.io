@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="account.css">
 <link rel="stylesheet" href="student.css">
 <link rel="stylesheet" href="progress.css">
+<link rel="stylesheet" href="viewer.css">
 </head>
 <body>
 <div class="partner-bar">
@@ -101,11 +102,11 @@
       <h2>Lessons Plan</h2>
       <input id="search" type="search" placeholder="Search by anything…" aria-label="Search lessons">
       <div id="subject-tabs" class="subject-tabs" role="group" aria-label="Choose a subject"></div>
-      <div id="chapter-table" class="table-wrap" hidden>
-        <table>
-          <thead><tr><th>Date</th><th>Chapter</th><th>Test paper</th></tr></thead>
-          <tbody id="lesson-rows"></tbody>
-        </table>
+      <div id="chapter-view" hidden>
+        <div id="chapter-split">
+          <ol id="chapter-list" aria-label="Chapters"></ol>
+          <article id="chapter-detail"></article>
+        </div>
       </div>
       <p id="lesson-empty">Loading lessons…</p>
     </section>
@@ -139,14 +140,13 @@
   const $ = (id) => document.getElementById(id);
   async function start() {
     const { auth, db, fb, store, getAccount, homeFor, notifyAdmin, visitAlerted, friendlyError,
-            fillTable, fileLink, paperLink, showDate } = await import("./auth.js");
+            fillTable, fileLink } = await import("./auth.js");
     const { toJpeg, prepareUpload } = await import("./files.js");
     const { loadStudentTests } = await import("./student-tests.js");
-    const { SUBJECTS } = await import("./tests.js");
-    const { progressCard, chapterPart, chapterKey } = await import("./progress.js");
+    const { progressCard, chapterPart } = await import("./progress.js");
+    const { setupLessons } = await import("./student-lessons.js");
+    const lessonPlan = setupLessons();
     const report = progressCard($("progress-tabs"), $("progress-bars"));
-    let completedChapters = new Set();
-    let lessons = [];
     let uid = null;
 
     const say = (id, text) => { $(id).textContent = text; $(id).hidden = !text; };
@@ -158,60 +158,13 @@
       }
     }
 
-    let activeSubject = null;
-
-    // One tab per subject; the table shows the chapters of the chosen tab.
-    function renderLessons(problem) {
-      const query = $("search").value.trim().toLowerCase();
-      const found = lessons.filter((l) =>
-        `${showDate(l.date)} ${l.subject} ${l.chapter}`.toLowerCase().includes(query));
-      const groups = new Map(SUBJECTS.map((s) => [s, []]));
-      for (const lesson of found) {
-        // Lessons typed earlier as "Math" belong with Maths.
-        const subject = /^maths?$/i.test(lesson.subject) ? "Maths" : lesson.subject;
-        if (!groups.has(subject)) groups.set(subject, []);
-        groups.get(subject).push(lesson);
-      }
-      const names = [...groups.keys()].filter((name) => groups.get(name).length);
-      // While searching, move to a tab with a match but remember the student's choice.
-      const shown = names.includes(activeSubject) ? activeSubject : names[0];
-      if (!query) activeSubject = shown;
-
-      $("subject-tabs").replaceChildren(...names.map((name) => {
-        const tab = document.createElement("button");
-        tab.type = "button";
-        tab.textContent = `${name} (${groups.get(name).length})`;
-        tab.setAttribute("aria-pressed", name === shown);
-        tab.addEventListener("click", () => {
-          activeSubject = name;
-          renderLessons();
-          $("subject-tabs").querySelector('[aria-pressed="true"]').focus();
-        });
-        return tab;
-      }));
-      $("chapter-table").hidden = !shown;
-      $("lesson-empty").hidden = !!shown;
-      $("lesson-empty").textContent = problem || (query ? "No matching lessons." : "No lessons have been added yet.");
-      fillTable($("lesson-rows"),
-        (groups.get(shown) || []).map((l) => [showDate(l.date),
-          completedChapters.has(chapterKey(l.subject, l.chapter)) ? `${l.chapter} ✔ Completed` : l.chapter,
-          paperLink(l.paperUrl)]), "");
-    }
-
-    async function loadLessons(grade) {
-      const result = await store.getDocs(store.query(store.collection(db, "lessons"), store.where("grade", "==", grade)));
-      lessons = result.docs.map((d) => d.data()).sort((a, b) => b.date.localeCompare(a.date));
-      renderLessons();
-    }
-
     // The teacher marks chapters as completed from the admin page.
     async function loadChapterProgress(lessonsLoaded) {
-      await lessonsLoaded;
+      const lessons = await lessonsLoaded;
       const saved = await store.getDoc(store.doc(db, "chapterProgress", uid));
       const part = chapterPart(lessons, saved.exists() ? saved.data().chapters : []);
-      completedChapters = part.done;
       report({ chapters: part });
-      renderLessons();
+      lessonPlan.setCompleted(part.done);
     }
 
     async function loadResults() {
@@ -264,8 +217,7 @@
           report({ mcq: { problem }, sheets: { problem } });
         });
         loadPhoto().catch((err) => say("photo-status", friendlyError(err.code)));
-        const lessonsLoaded = loadLessons(profile.grade);
-        lessonsLoaded.catch((err) => renderLessons(friendlyError(err.code)));
+        const lessonsLoaded = lessonPlan.load(uid, profile.grade);
         loadChapterProgress(lessonsLoaded).catch((err) => report({ chapters: { problem: friendlyError(err.code) } }));
         loadResults().catch((err) => fillTable($("result-rows"), [], friendlyError(err.code)));
       } catch (err) {
@@ -277,13 +229,13 @@
     $("upload-tab").addEventListener("click", () => showTab("upload"));
     $("mcq-tab").addEventListener("click", () => showTab("mcq"));
     $("papers-tab").addEventListener("click", () => showTab("papers"));
-    $("search").addEventListener("input", () => renderLessons());
 
     // Home stays on this page and goes back to the first view.
     document.querySelectorAll("[data-home]").forEach((link) => link.addEventListener("click", (event) => {
       if ($("home").hidden) return;
       event.preventDefault();
       showTab("lessons");
+      lessonPlan.showList();
       scrollTo(0, 0);
     }));
 

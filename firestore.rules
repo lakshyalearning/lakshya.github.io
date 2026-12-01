@@ -38,6 +38,13 @@ service cloud.firestore {
         && request.resource.data.visible is bool;
     }
 
+    // Chapter videos and PDFs: for students of that grade who have the subject enabled.
+    function canLearn(item) {
+      return signedIn()
+        && item.grade == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.grade
+        && item.subject in get(/databases/$(database)/documents/access/$(request.auth.uid)).data.subjects;
+    }
+
     // Admins are added by hand in the Firebase console, never from the website.
     match /admins/{userId} {
       allow get: if signedIn() && request.auth.uid == userId;
@@ -191,6 +198,41 @@ service cloud.firestore {
         && request.resource.data.marks <= request.resource.data.total
         && request.resource.data.marks * 100 >= request.resource.data.total * 80
         && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Chapter video and PDF details.
+    match /materials/{materialId} {
+      allow read: if isAdmin() || canLearn(resource.data);
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(
+             ['grade', 'subject', 'chapter', 'kind', 'title', 'url', 'hasFile', 'createdAt'])
+        && request.resource.data.keys().hasAll(
+             ['grade', 'subject', 'chapter', 'kind', 'title', 'url', 'hasFile', 'createdAt'])
+        && validText(request.resource.data.grade, 20)
+        && request.resource.data.subject in subjects()
+        && validText(request.resource.data.chapter, 200)
+        && request.resource.data.kind in ['video', 'pdf']
+        && validText(request.resource.data.title, 100)
+        && request.resource.data.hasFile is bool
+        && request.resource.data.url is string
+        && request.resource.data.url.size() <= 500
+        && (request.resource.data.url == '' || request.resource.data.url.matches('https://.*'))
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // An uploaded chapter PDF or photo, protected like its details.
+    match /materialFiles/{materialId} {
+      allow read: if isAdmin() ||
+        canLearn(get(/databases/$(database)/documents/materials/$(materialId)).data);
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['fileName', 'type', 'data'])
+        && validText(request.resource.data.fileName, 100)
+        && request.resource.data.type in ['image/jpeg', 'application/pdf']
+        && validText(request.resource.data.data, 940000);
       allow update: if false;
       allow delete: if isAdmin();
     }

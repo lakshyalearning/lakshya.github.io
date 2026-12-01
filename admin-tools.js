@@ -5,6 +5,7 @@ import { prepareUpload } from "./files.js";
 import { addLogo } from "./stamp.js";
 import { button } from "./student-tests.js";
 import { setupAdminProgress } from "./admin-progress.js";
+import { setupAdminMaterials } from "./admin-materials.js";
 
 const $ = (id) => document.getElementById(id);
 const say = (id, text) => { $(id).textContent = text; };
@@ -16,6 +17,7 @@ export function setupAdminTools() {
   let people = new Map();
   let quizzes = [];
   const loadProgress = setupAdminProgress();
+  const loadMaterials = setupAdminMaterials();
 
   document.querySelectorAll("select[data-grades]").forEach((s) => s.append(...GRADES.map((g) => new Option(g))));
   document.querySelectorAll("select[data-subjects]").forEach((s) => s.append(...SUBJECTS.map((x) => new Option(x))));
@@ -248,5 +250,6 @@ export function setupAdminTools() {
     run("paper-status", loadPapers);
     run("score-status", loadScores);
     loadProgress(students);
+    loadMaterials();
   };
 }

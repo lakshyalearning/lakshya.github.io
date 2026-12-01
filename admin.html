@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="account.css">
 <link rel="stylesheet" href="progress.css">
+<link rel="stylesheet" href="viewer.css">
 </head>
 <body>
 <div class="partner-bar">
@@ -38,6 +39,7 @@
       <button type="button" data-tab="mcq" aria-pressed="false">MCQ tests</button>
       <button type="button" data-tab="papers" aria-pressed="false">Question papers</button>
       <button type="button" data-tab="lessons" aria-pressed="false">Lessons</button>
+      <button type="button" data-tab="materials" aria-pressed="false">Videos &amp; PDFs</button>
       <button type="button" data-tab="results" aria-pressed="false">Results</button>
       <button type="button" data-tab="progress" aria-pressed="false">Progress</button>
     </div>
@@ -132,6 +134,32 @@
           <tbody id="lesson-rows"></tbody>
         </table>
       </div>
+      </section>
+
+      <section data-section="materials" hidden>
+        <h2>Add a video or PDF to a chapter</h2>
+        <form id="material-form" novalidate>
+          <label>Grade<select id="material-grade" data-grades><option value="">Select</option></select></label>
+          <label>Subject<select id="material-subject" data-subjects><option value="">Select</option></select></label>
+          <label>Chapter<select id="material-chapter"></select></label>
+          <label id="material-new-row" hidden>New chapter name<input id="material-new" maxlength="200"></label>
+          <label>Type<select id="material-kind"><option value="video">Video</option><option value="pdf">PDF or notes</option></select></label>
+          <label>Title<input id="material-title" maxlength="100" placeholder="Introduction to square roots"></label>
+          <p id="material-help"></p>
+          <label>Link<input id="material-url" type="url" maxlength="500"></label>
+          <label id="material-file-row" hidden>PDF or photo<input id="material-file" type="file" accept="image/*,application/pdf"></label>
+          <label id="material-logo-row" class="consent-row" hidden><input id="material-logo" type="checkbox" checked><span>Add the academy logo and footer to the uploaded file</span></label>
+          <button id="material-button" class="btn dark" type="submit">Add to chapter</button>
+        </form>
+        <p id="material-status" role="status"></p>
+        <h2>Videos and PDFs</h2>
+        <p>For Google Drive links, set sharing to "Anyone with the link".</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Grade</th><th>Subject</th><th>Chapter</th><th>Type</th><th>Title</th><th></th></tr></thead>
+            <tbody id="material-rows"></tbody>
+          </table>
+        </div>
       </section>
 
       <section data-section="progress" hidden>
@@ -305,6 +333,7 @@
     });
 
     $("search").addEventListener("input", render);
+    document.addEventListener("lessons-changed", () => loadLessons().catch(() => {}));
     $("logout-button").addEventListener("click", () => fb.signOut(auth));
   }
 
