@@ -144,6 +144,14 @@ export function setupAdminTools() {
     });
   });
 
+  // Puts five ready-made questions in the box, to show the format.
+  $("quiz-sample-text").addEventListener("click", () => {
+    const rows = SAMPLE_TESTS["Maths"];
+    $("quiz-text").value = rows.questions.map((item, i) => [
+      `${i + 1}. ${item.q}`, ...item.options.map((o, j) => `${LETTERS[j]}) ${o}`), `Answer: ${LETTERS[rows.answers[i]]}`
+    ].join("\n")).join("\n\n");
+  });
+
   $("sample-form").addEventListener("submit", (event) => {
     event.preventDefault();
     run("quiz-status", async () => {

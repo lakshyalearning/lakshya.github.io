@@ -5,7 +5,14 @@ export const LETTERS = ["A", "B", "C", "D"];
 // Reads questions typed as:  question, then A) B) C) D), then "Answer: B".
 // A blank line separates one question from the next.
 export function parseQuestions(text) {
-  const blocks = text.replace(/\r/g, "").split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  // A question ends at its "Answer:" line, so blank lines between questions are optional.
+  const blocks = [];
+  let current = [];
+  for (const line of text.replace(/\r/g, "").split("\n").map((l) => l.trim()).filter(Boolean)) {
+    current.push(line);
+    if (/^Answer\s*[:=-]/i.test(line)) { blocks.push(current.join("\n")); current = []; }
+  }
+  if (current.length) blocks.push(current.join("\n"));
   if (!blocks.length) throw new Error("Please type at least one question.");
   if (blocks.length > 50) throw new Error("A test can have up to 50 questions.");
   const questions = [], answers = [];

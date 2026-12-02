@@ -75,7 +75,8 @@
           <label>Grade<select id="quiz-grade" data-grades required><option value="">Select</option></select></label>
           <label>Subject<select id="quiz-subject" data-subjects required><option value="">Select</option></select></label>
           <label>Test name<input id="quiz-title" maxlength="100" required></label>
-          <label>Questions (leave a blank line between questions)<textarea id="quiz-text" rows="12" required placeholder="What is 5 x 6?&#10;A) 11&#10;B) 30&#10;C) 56&#10;D) 25&#10;Answer: B"></textarea></label>
+          <label>Questions (you can add many at once; each has a question, A to D, and an Answer line)<textarea id="quiz-text" rows="16" required placeholder="What is 5 x 6?&#10;A) 11&#10;B) 30&#10;C) 56&#10;D) 25&#10;Answer: B&#10;&#10;What is 9 + 8?&#10;A) 15&#10;B) 16&#10;C) 17&#10;D) 18&#10;Answer: C"></textarea></label>
+          <button id="quiz-sample-text" class="btn light" type="button">Fill 5 sample questions</button>
           <label class="consent-row"><input id="quiz-visible" type="checkbox"><span>Show to students now</span></label>
           <button id="quiz-button" class="btn dark" type="submit">Add test</button>
         </form>
