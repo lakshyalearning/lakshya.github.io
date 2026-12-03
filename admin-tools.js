@@ -1,6 +1,6 @@
 // Admin controls: visible subjects, MCQ tests, question papers and scores.
 import { db, store, friendlyError, GRADES, fillTable, fileLink, paperLink } from "./auth.js";
-import { SUBJECTS, LETTERS, parseQuestions, linesToText, questionsToText, score } from "./tests.js";
+import { SUBJECTS, LETTERS, parseQuestions, linesToText, questionsToText, readHeader, score } from "./tests.js";
 import { pdfLines, wordLines } from "./pdf-questions.js";
 import { prepareUpload } from "./files.js";
 import { addLogo } from "./stamp.js";
@@ -151,7 +151,7 @@ export function setupAdminTools() {
 
   // Gets the question text from the box, or from the chosen PDF or Word file.
   async function questionText() {
-    if (mode === "type") return $("quiz-text").value;
+    if (mode === "type") return { text: $("quiz-text").value, header: readHeader($("quiz-text").value.split("\n")) };
     const file = $("quiz-file").files[0];
     if (!file) throw new Error("Please choose a PDF or Word file.");
     if (file.size > 5000000) throw new Error("That file is too big. Please keep it under 5 MB.");
@@ -170,7 +170,7 @@ export function setupAdminTools() {
       const seen = lines.map((l) => l.trim()).filter(Boolean).slice(0, 6).join(" | ").slice(0, 300);
       throw new Error(`I could read the file but found no questions in it. Each question needs options like "A) ..." to "D) ..." and an "Answer: B" line. This is what I read at the start: ${seen}`);
     }
-    return text;
+    return { text, header: readHeader(lines) };
   }
 
   function showReview(details, parsed) {
@@ -209,6 +209,18 @@ export function setupAdminTools() {
       const details = { grade: $("quiz-grade").value, subject: $("quiz-subject").value,
         title: $("quiz-title").value.trim(), visible: $("quiz-visible").checked };
       if (!details.title) throw new Error("Please enter a test name.");
+      // Lines such as "Chapter: ...", "Maximum Marks: 20" and "Time: 30 Minutes" in the questions fill the boxes.
+      $("quiz-button").disabled = true;
+      let text;
+      try {
+        const read = await questionText();
+        text = read.text;
+        if (read.header.chapter) $("quiz-chapter").value = read.header.chapter;
+        if (read.header.maxMarks) $("quiz-marks").value = read.header.maxMarks;
+        if (read.header.minutes) $("quiz-minutes").value = read.header.minutes;
+      } finally {
+        $("quiz-button").disabled = false;
+      }
       // Chapter, marks and time are optional; they are saved only when filled in.
       const chapter = $("quiz-chapter").value.trim();
       const maxMarks = Number($("quiz-marks").value);
@@ -224,7 +236,6 @@ export function setupAdminTools() {
       }
       $("quiz-button").disabled = true;
       try {
-        const text = await questionText();
         const parsed = parseQuestions(text, MAX_QUESTIONS, true);
         showReview(details, parsed);
         const missing = parsed.answers.filter((a) => a < 0).length;

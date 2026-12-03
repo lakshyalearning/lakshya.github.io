@@ -93,3 +93,19 @@ export function questionsToText({ questions, answers }) {
     item.q, ...item.options.map((o, j) => `${LETTERS[j]}) ${o}`), `Answer: ${answers[i] >= 0 ? LETTERS[answers[i]] : ""}`
   ].join("\n")).join("\n\n");
 }
+
+// Reads "Chapter: ...", "Maximum Marks: 20" and "Time: 30 Minutes" lines from the top of a paper.
+export function readHeader(lines) {
+  const found = {};
+  for (const raw of lines.slice(0, 60)) {
+    const line = raw.replace(/\s+/g, " ").trim();
+    let m;
+    if (!found.chapter && (m = line.match(/^chapter\s*[:\-–]\s*(.+)$/i))) found.chapter = m[1].trim().slice(0, 100);
+    if (!found.maxMarks && (m = line.match(/^(?:maximum|max\.?|total)\s*marks\s*[:\-–=]?\s*(\d{1,4})\b/i)) && m[1] >= 1 && m[1] <= 1000) found.maxMarks = Number(m[1]);
+    if (!found.minutes && (m = line.match(/^(?:time(?:\s*allowed)?|duration)\s*[:\-–=]?\s*(\d{1,3})\s*(?:min|minutes)?\b/i)) && m[1] >= 1 && m[1] <= 300) found.minutes = Number(m[1]);
+    // A single line may hold both: "Maximum Marks: 20     Time: 30 Minutes".
+    if (!found.minutes && (m = line.match(/\btime\s*[:\-–=]\s*(\d{1,3})\s*min/i)) && m[1] >= 1 && m[1] <= 300) found.minutes = Number(m[1]);
+    if (!found.maxMarks && (m = line.match(/\bmaximum\s*marks\s*[:\-–=]\s*(\d{1,4})\b/i)) && m[1] >= 1 && m[1] <= 1000) found.maxMarks = Number(m[1]);
+  }
+  return found;
+}
