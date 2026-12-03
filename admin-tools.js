@@ -127,6 +127,12 @@ export function setupAdminTools() {
     ]), "No tests yet.");
   }
 
+  try {
+    const last = JSON.parse(localStorage.getItem("lakshyaTestDefaults") || "{}");
+    $("quiz-marks").value = last.marks || "";
+    $("quiz-minutes").value = last.minutes || "";
+  } catch {}
+
   // Adding a test has two steps: "Check questions" shows what will be saved, then "Save this test".
   const MAX_QUESTIONS = 20;
   let mode = "type";
@@ -244,7 +250,9 @@ export function setupAdminTools() {
     $("quiz-confirm").disabled = true;
     try {
       await addQuiz(details, parsed);
-      $("quiz-title").value = $("quiz-text").value = $("quiz-file").value = $("quiz-chapter").value = $("quiz-marks").value = $("quiz-minutes").value = "";
+      // Marks and time stay filled in (and are remembered on this device) for the next test.
+      try { localStorage.setItem("lakshyaTestDefaults", JSON.stringify({ marks: $("quiz-marks").value, minutes: $("quiz-minutes").value })); } catch {}
+      $("quiz-title").value = $("quiz-text").value = $("quiz-file").value = $("quiz-chapter").value = "";
       hideReview();
       say("quiz-status", `Test saved with ${parsed.questions.length} question(s).`);
       await loadQuizzes();
