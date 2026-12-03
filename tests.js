@@ -64,6 +64,33 @@ export function csvToText(csv) {
   }).join("\n\n");
 }
 
+// Turns lines read from a PDF into the typed format above. Handles numbered or
+// unnumbered questions, wrapped lines, options on one line, and "Answer: B" lines.
+export function linesToText(lines) {
+  const done = [];
+  let cur = null;
+  const finish = () => { if (cur && (cur.options.length || cur.answer)) done.push(cur); cur = null; };
+  const fresh = (q) => ({ q, options: [], answer: "" });
+  const number = /^(Q\s*)?\d+\s*[.):]\s+/i;
+  for (const raw of lines.map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean)) {
+    const ans = raw.match(/^(?:correct\s+)?(?:ans(?:wer)?)\s*[:=.\-]?\s*\(?([A-D])\b/i);
+    if (ans) { if (cur) cur.answer = ans[1].toUpperCase(); continue; }
+    if (/^\(?[A-D][.)]\s/i.test(raw) && cur) {
+      // One line may hold several options: "A) 11  B) 30  C) 56  D) 25".
+      for (const part of raw.split(/\s+(?=\(?[B-D][.)]\s)/i)) {
+        const m = part.match(/^\(?([A-D])[.)]\s*(.*)$/i);
+        if (m) cur.options.push(m[2]); else if (cur.options.length) cur.options[cur.options.length - 1] += " " + part;
+      }
+      continue;
+    }
+    if (!cur || cur.answer || number.test(raw)) { finish(); cur = fresh(raw.replace(number, "")); continue; }
+    if (cur.options.length) cur.options[cur.options.length - 1] += " " + raw;
+    else cur.q += " " + raw;
+  }
+  finish();
+  return done.map((d, i) => [d.q, ...d.options.map((o, j) => `${LETTERS[j] || "?"}) ${o}`), d.answer ? `Answer: ${d.answer}` : "Answer:"].join("\n")).join("\n\n");
+}
+
 export const score = (chosen, correct) => correct.filter((value, i) => chosen[i] === value).length;
 
 // Each row: question, four options, position of the right one (0 = A).

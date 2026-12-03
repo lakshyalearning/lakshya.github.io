@@ -1,6 +1,7 @@
 // Admin controls: visible subjects, MCQ tests, question papers and scores.
 import { db, store, friendlyError, GRADES, fillTable, fileLink, paperLink } from "./auth.js";
-import { SUBJECTS, LETTERS, SAMPLE_TESTS, parseQuestions, csvToText, score } from "./tests.js";
+import { SUBJECTS, LETTERS, SAMPLE_TESTS, parseQuestions, csvToText, linesToText, score } from "./tests.js";
+import { pdfLines } from "./pdf-questions.js";
 import { prepareUpload } from "./files.js";
 import { addLogo } from "./stamp.js";
 import { button } from "./student-tests.js";
@@ -152,13 +153,21 @@ export function setupAdminTools() {
     ].join("\n")).join("\n\n");
   });
 
-  // Loads questions from a .txt or .csv file into the box, so they can be checked before saving.
+  // Loads questions from a PDF, .txt or .csv file into the box, so they can be checked before saving.
   $("quiz-file").addEventListener("change", () => run("quiz-status", async () => {
     const file = $("quiz-file").files[0];
     if (!file) return;
-    if (file.size > 300000) throw new Error("That file is too big. Please keep it under 300 KB.");
-    let text = await file.text();
-    if (/\.csv$/i.test(file.name)) text = csvToText(text);
+    if (file.size > 5000000) throw new Error("That file is too big. Please keep it under 5 MB.");
+    let text;
+    if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+      say("quiz-status", "Reading the PDF…");
+      const lines = await pdfLines(file);
+      if (!lines.length) throw new Error("No text found in this PDF. It may be a scan or photo. Please use a typed PDF, or a .txt or .csv file.");
+      text = linesToText(lines);
+    } else {
+      text = await file.text();
+      if (/\.csv$/i.test(file.name)) text = csvToText(text);
+    }
     const count = parseQuestions(text).questions.length;
     $("quiz-text").value = text;
     if (!$("quiz-title").value.trim()) $("quiz-title").value = file.name.replace(/\.[^.]+$/, "").slice(0, 100);

@@ -76,8 +76,8 @@
           <label>Subject<select id="quiz-subject" data-subjects required><option value="">Select</option></select></label>
           <label>Test name<input id="quiz-title" maxlength="100" required></label>
           <label>Questions (you can add many at once; each has a question, A to D, and an Answer line)<textarea id="quiz-text" rows="16" required placeholder="What is 5 x 6?&#10;A) 11&#10;B) 30&#10;C) 56&#10;D) 25&#10;Answer: B&#10;&#10;What is 9 + 8?&#10;A) 15&#10;B) 16&#10;C) 17&#10;D) 18&#10;Answer: C"></textarea></label>
-          <p class="hint">Or upload a file: a <b>.txt</b> in the same format, or a spreadsheet saved as <b>.csv</b> (columns: question, A, B, C, D, answer letter). The questions appear in the box above so you can check them.</p>
-          <label>Upload MCQ file<input id="quiz-file" type="file" accept=".txt,.csv,text/plain,text/csv"></label>
+          <p class="hint">Or upload a file: a typed <b>PDF</b> or <b>.txt</b> with each question, options A to D and an Answer line, or a spreadsheet saved as <b>.csv</b> (columns: question, A, B, C, D, answer letter). The questions appear in the box above so you can check them.</p>
+          <label>Upload MCQ file<input id="quiz-file" type="file" accept=".pdf,.txt,.csv,application/pdf,text/plain,text/csv"></label>
           <div class="row-actions">
             <button id="quiz-sample-text" class="btn light" type="button">Fill 5 sample questions</button>
             <button id="quiz-template" class="btn light" type="button">Download CSV template</button>
