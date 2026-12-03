@@ -4,7 +4,7 @@ export const LETTERS = ["A", "B", "C", "D"];
 
 // Reads questions typed as:  question, then A) B) C) D), then "Answer: B".
 // A blank line separates one question from the next.
-export function parseQuestions(text, limit = 50) {
+export function parseQuestions(text, limit = 50, allowBlank = false) {
   // A question ends at its "Answer:" line, so blank lines between questions are optional.
   const blocks = [];
   let current = [];
@@ -26,11 +26,13 @@ export function parseQuestions(text, limit = 50) {
       if (!match) fail(`line ${i + 2} must start with "${letter})".`);
       return match[1];
     });
-    const answer = lines[5].match(/^Answer\s*[:=-]\s*([A-D])\s*$/i);
+    // A blank "Answer:" is allowed while checking, so the teacher can pick it on the review screen.
+    const blank = allowBlank && /^Answer\s*[:=-]?\s*$/i.test(lines[5]);
+    const answer = blank ? [null, ""] : lines[5].match(/^Answer\s*[:=-]\s*([A-D])\s*$/i);
     if (!answer) fail('the last line must look like "Answer: B".');
     if (q.length > 500 || options.some((o) => o.length > 200)) fail("the text is too long.");
     questions.push({ q, options });
-    answers.push(LETTERS.indexOf(answer[1].toUpperCase()));
+    answers.push(blank ? -1 : LETTERS.indexOf(answer[1].toUpperCase()));
   });
   return { questions, answers };
 }
@@ -46,7 +48,9 @@ export function linesToText(lines) {
   const answerAtEnd = /^(.*?\S)\s+(?:correct\s+)?ans(?:wer)?\s*[:=]\s*\(?([A-D])\)?\s*$/i;
   const key = {};
   let inKey = false;
-  const all = lines.map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  // Bullet marks in front of lines (• (A) 2) are ignored.
+  const plain = (l) => l.replace(/\\\(|\\\)/g, "").replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)").replace(/\\times/g, "×").replace(/\\cdot/g, "·");
+  const all = lines.map((l) => plain(l).replace(/\s+/g, " ").trim().replace(/^[•·●○▪■◦*–—-]\s*/, "")).filter(Boolean);
   const queue = [];
   for (const raw of all) {
     const tail = raw.match(answerAtEnd);
@@ -82,3 +86,10 @@ export function linesToText(lines) {
 }
 
 export const score = (chosen, correct) => correct.filter((value, i) => chosen[i] === value).length;
+
+// Turns checked questions back into typed text (used by "Go back and edit").
+export function questionsToText({ questions, answers }) {
+  return questions.map((item, i) => [
+    item.q, ...item.options.map((o, j) => `${LETTERS[j]}) ${o}`), `Answer: ${answers[i] >= 0 ? LETTERS[answers[i]] : ""}`
+  ].join("\n")).join("\n\n");
+}

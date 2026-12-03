@@ -61,3 +61,10 @@ nav.account-nav a{display:inline;white-space:nowrap}
 .hint{margin:0 0 10px;font-size:.88rem;color:#626d7c}
 .login-card .row-actions{flex-wrap:wrap;margin:0 0 16px}
 .login-card .row-actions .btn{width:auto}
+/* Review screen: pick the correct answer for each question. */
+.review-question{border:0;border-bottom:1px solid #e7e8ea;margin:0;min-width:0;white-space:normal}
+.review-question legend{float:left;width:100%;padding:0;font-weight:700;margin-bottom:8px;overflow-wrap:anywhere}
+.review-question legend+*{clear:both}
+.login-card label.review-option{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:0 0 6px}
+.login-card .review-option input{display:inline-block;width:auto;margin:5px 0 0}
+.review-question.missing{background:#fdecec;border-radius:8px;padding:8px}

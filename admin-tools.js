@@ -1,6 +1,6 @@
 // Admin controls: visible subjects, MCQ tests, question papers and scores.
 import { db, store, friendlyError, GRADES, fillTable, fileLink, paperLink } from "./auth.js";
-import { SUBJECTS, LETTERS, parseQuestions, linesToText, score } from "./tests.js";
+import { SUBJECTS, LETTERS, parseQuestions, linesToText, questionsToText, score } from "./tests.js";
 import { pdfLines, wordLines } from "./pdf-questions.js";
 import { prepareUpload } from "./files.js";
 import { addLogo } from "./stamp.js";
@@ -165,14 +165,27 @@ export function setupAdminTools() {
     return text;
   }
 
-  function showReview(details, text, parsed) {
-    pending = { details, parsed, text };
-    $("quiz-review-head").textContent = `${details.grade} · ${details.subject} · "${details.title}": ${parsed.questions.length} question(s). The correct answer is marked ✔.`;
+  function showReview(details, parsed) {
+    pending = { details, parsed };
+    $("quiz-review-head").textContent = `${details.grade} · ${details.subject} · "${details.title}": ${parsed.questions.length} question(s). Tick the correct answer for each question (if it is not ticked already).`;
     $("quiz-review-list").replaceChildren(...parsed.questions.map((question, i) => {
-      const box = document.createElement("div");
-      box.className = "preview-question";
-      box.textContent = [`${i + 1}. ${question.q}`,
-        ...question.options.map((o, j) => `${LETTERS[j]}) ${o}${parsed.answers[i] === j ? "  ✔" : ""}`)].join("\n");
+      const box = document.createElement("fieldset");
+      box.className = "preview-question review-question";
+      const legend = document.createElement("legend");
+      legend.textContent = `${i + 1}. ${question.q}`;
+      box.append(legend, ...question.options.map((option, j) => {
+        const label = document.createElement("label");
+        label.className = "review-option";
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = `answer-${i}`;
+        radio.checked = parsed.answers[i] === j;
+        radio.addEventListener("change", () => { parsed.answers[i] = j; box.classList.remove("missing"); });
+        const text = document.createElement("span");
+        text.textContent = `${LETTERS[j]}) ${option}`;
+        label.append(radio, text);
+        return label;
+      }));
       return box;
     }));
     $("quiz-review").hidden = false;
@@ -189,9 +202,12 @@ export function setupAdminTools() {
       $("quiz-button").disabled = true;
       try {
         const text = await questionText();
-        const parsed = parseQuestions(text, MAX_QUESTIONS);
-        showReview(details, text, parsed);
-        say("quiz-status", "Nothing is saved yet. Please check the questions below, then press Save this test.");
+        const parsed = parseQuestions(text, MAX_QUESTIONS, true);
+        showReview(details, parsed);
+        const missing = parsed.answers.filter((a) => a < 0).length;
+        say("quiz-status", missing
+          ? `Nothing is saved yet. ${missing} question(s) have no correct answer. Tick the right answer for each, then press Save this test.`
+          : "Nothing is saved yet. Please check the questions below, then press Save this test.");
       } finally {
         $("quiz-button").disabled = false;
       }
@@ -200,7 +216,14 @@ export function setupAdminTools() {
 
   $("quiz-confirm").addEventListener("click", () => run("quiz-status", async () => {
     if (!pending) return;
-    const { details, parsed, text } = pending;
+    const { details, parsed } = pending;
+    const first = parsed.answers.indexOf(-1);
+    if (first >= 0) {
+      const boxes = $("quiz-review-list").children;
+      [...boxes].forEach((box, i) => box.classList.toggle("missing", parsed.answers[i] < 0));
+      boxes[first].scrollIntoView({ behavior: "smooth", block: "center" });
+      throw new Error(`Please tick the correct answer for question ${first + 1}${parsed.answers.filter((a) => a < 0).length > 1 ? " and the other marked questions" : ""}.`);
+    }
     $("quiz-confirm").disabled = true;
     try {
       await addQuiz(details, parsed);
@@ -215,7 +238,7 @@ export function setupAdminTools() {
 
   // Lets the admin fix a mistake: the questions go back into the typing box.
   $("quiz-edit").addEventListener("click", () => {
-    if (pending) $("quiz-text").value = pending.text;
+    if (pending) $("quiz-text").value = questionsToText(pending.parsed);
     showMode("type");
     say("quiz-status", "");
     $("quiz-text").focus();
