@@ -35,6 +35,35 @@ export function parseQuestions(text) {
   return { questions, answers };
 }
 
+// Turns a spreadsheet saved as CSV into the typed format above.
+// Columns: question, A, B, C, D, answer (A to D). A first row of headings is skipped.
+export function csvToText(csv) {
+  const rows = [];
+  let row = [], cell = "", quoted = false;
+  const text = csv.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else cell += c === "\n" ? " " : c;
+    } else if (c === '"') quoted = true;
+    else if (c === "," || c === ";" || c === "\t") { row.push(cell); cell = ""; }
+    else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  row.push(cell);
+  rows.push(row);
+  const data = rows.map((r) => r.map((x) => x.trim())).filter((r) => r.some(Boolean));
+  if (data.length && /^answer|^correct/i.test(data[0][5] || "")) data.shift();
+  return data.map((r, i) => {
+    if (r.length < 6 || r.slice(0, 6).some((x) => !x)) {
+      throw new Error(`Row ${i + 1}: it needs the question, 4 options and the answer letter.`);
+    }
+    return [r[0], ...LETTERS.map((l, j) => `${l}) ${r[j + 1]}`), `Answer: ${r[5].replace(/[^A-Da-d]/g, "").charAt(0).toUpperCase()}`].join("\n");
+  }).join("\n\n");
+}
+
 export const score = (chosen, correct) => correct.filter((value, i) => chosen[i] === value).length;
 
 // Each row: question, four options, position of the right one (0 = A).

@@ -1,6 +1,6 @@
 // Admin controls: visible subjects, MCQ tests, question papers and scores.
 import { db, store, friendlyError, GRADES, fillTable, fileLink, paperLink } from "./auth.js";
-import { SUBJECTS, LETTERS, SAMPLE_TESTS, parseQuestions, score } from "./tests.js";
+import { SUBJECTS, LETTERS, SAMPLE_TESTS, parseQuestions, csvToText, score } from "./tests.js";
 import { prepareUpload } from "./files.js";
 import { addLogo } from "./stamp.js";
 import { button } from "./student-tests.js";
@@ -150,6 +150,28 @@ export function setupAdminTools() {
     $("quiz-text").value = rows.questions.map((item, i) => [
       `${i + 1}. ${item.q}`, ...item.options.map((o, j) => `${LETTERS[j]}) ${o}`), `Answer: ${LETTERS[rows.answers[i]]}`
     ].join("\n")).join("\n\n");
+  });
+
+  // Loads questions from a .txt or .csv file into the box, so they can be checked before saving.
+  $("quiz-file").addEventListener("change", () => run("quiz-status", async () => {
+    const file = $("quiz-file").files[0];
+    if (!file) return;
+    if (file.size > 300000) throw new Error("That file is too big. Please keep it under 300 KB.");
+    let text = await file.text();
+    if (/\.csv$/i.test(file.name)) text = csvToText(text);
+    const count = parseQuestions(text).questions.length;
+    $("quiz-text").value = text;
+    if (!$("quiz-title").value.trim()) $("quiz-title").value = file.name.replace(/\.[^.]+$/, "").slice(0, 100);
+    say("quiz-status", `${count} question(s) loaded from ${file.name}. Choose the grade, subject and test name, then press Add test.`);
+  }).finally(() => { $("quiz-file").value = ""; }));
+
+  $("quiz-template").addEventListener("click", () => {
+    const csv = "Question,A,B,C,D,Answer\n\"What is 5 x 6?\",11,30,56,25,B\n\"What is 9 + 8?\",15,16,17,18,C\n";
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv" }));
+    link.download = "mcq-template.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   });
 
   $("sample-form").addEventListener("submit", (event) => {

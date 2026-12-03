@@ -58,3 +58,6 @@ nav.account-nav a{display:inline;white-space:nowrap}
   nav.account-nav{gap:8px}
   nav.account-nav a,.account-nav button{font-size:.84rem}
 }
+.hint{margin:0 0 10px;font-size:.88rem;color:#626d7c}
+.login-card .row-actions{flex-wrap:wrap;margin:0 0 16px}
+.login-card .row-actions .btn{width:auto}
