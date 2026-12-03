@@ -1,7 +1,7 @@
 // Admin controls: visible subjects, MCQ tests, question papers and scores.
 import { db, store, friendlyError, GRADES, fillTable, fileLink, paperLink } from "./auth.js";
-import { SUBJECTS, LETTERS, SAMPLE_TESTS, parseQuestions, csvToText, linesToText, score } from "./tests.js";
-import { pdfLines } from "./pdf-questions.js";
+import { SUBJECTS, LETTERS, parseQuestions, linesToText, score } from "./tests.js";
+import { pdfLines, wordLines } from "./pdf-questions.js";
 import { prepareUpload } from "./files.js";
 import { addLogo } from "./stamp.js";
 import { button } from "./student-tests.js";
@@ -125,84 +125,95 @@ export function setupAdminTools() {
     ]), "No tests yet.");
   }
 
+  // Adding a test has two steps: "Check questions" shows what will be saved, then "Save this test".
+  const MAX_QUESTIONS = 20;
+  let mode = "type";
+  let pending = null;
+
+  const showMode = (next) => {
+    mode = next;
+    document.querySelectorAll("#quiz-mode button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+    $("quiz-type").hidden = mode !== "type";
+    $("quiz-upload").hidden = mode !== "file";
+    hideReview();
+  };
+  const hideReview = () => { pending = null; $("quiz-review").hidden = true; };
+  document.querySelectorAll("#quiz-mode button").forEach((b) => b.addEventListener("click", () => showMode(b.dataset.mode)));
+  $("quiz-form").addEventListener("input", hideReview);
+
+  // Gets the question text from the box, or from the chosen PDF or Word file.
+  async function questionText() {
+    if (mode === "type") return $("quiz-text").value;
+    const file = $("quiz-file").files[0];
+    if (!file) throw new Error("Please choose a PDF or Word file.");
+    if (file.size > 5000000) throw new Error("That file is too big. Please keep it under 5 MB.");
+    say("quiz-status", "Reading the file…");
+    let lines;
+    if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+      lines = await pdfLines(file);
+      if (!lines.length) throw new Error("No text found in this PDF. It may be a scan or photo. Please use a typed PDF or a Word file.");
+    } else if (/\.docx$/i.test(file.name)) {
+      lines = await wordLines(file);
+    } else {
+      throw new Error("Please choose a PDF or a Word .docx file. (Old .doc files: open in Word and Save As .docx.)");
+    }
+    return linesToText(lines);
+  }
+
+  function showReview(details, text, parsed) {
+    pending = { details, parsed, text };
+    $("quiz-review-head").textContent = `${details.grade} · ${details.subject} · "${details.title}": ${parsed.questions.length} question(s). The correct answer is marked ✔.`;
+    $("quiz-review-list").replaceChildren(...parsed.questions.map((question, i) => {
+      const box = document.createElement("div");
+      box.className = "preview-question";
+      box.textContent = [`${i + 1}. ${question.q}`,
+        ...question.options.map((o, j) => `${LETTERS[j]}) ${o}${parsed.answers[i] === j ? "  ✔" : ""}`)].join("\n");
+      return box;
+    }));
+    $("quiz-review").hidden = false;
+    $("quiz-review").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   $("quiz-form").addEventListener("submit", (event) => {
     event.preventDefault();
     run("quiz-status", async () => {
-      const parsed = parseQuestions($("quiz-text").value);
+      hideReview();
       const details = { grade: $("quiz-grade").value, subject: $("quiz-subject").value,
         title: $("quiz-title").value.trim(), visible: $("quiz-visible").checked };
       if (!details.title) throw new Error("Please enter a test name.");
       $("quiz-button").disabled = true;
       try {
-        await addQuiz(details, parsed);
-        $("quiz-title").value = "";
-        $("quiz-text").value = "";
-        say("quiz-status", `Test added with ${parsed.questions.length} question(s).`);
-        await loadQuizzes();
+        const text = await questionText();
+        const parsed = parseQuestions(text, MAX_QUESTIONS);
+        showReview(details, text, parsed);
+        say("quiz-status", "Nothing is saved yet. Please check the questions below, then press Save this test.");
       } finally {
         $("quiz-button").disabled = false;
       }
     });
   });
 
-  // Puts five ready-made questions in the box, to show the format.
-  $("quiz-sample-text").addEventListener("click", () => {
-    const rows = SAMPLE_TESTS["Maths"];
-    $("quiz-text").value = rows.questions.map((item, i) => [
-      `${i + 1}. ${item.q}`, ...item.options.map((o, j) => `${LETTERS[j]}) ${o}`), `Answer: ${LETTERS[rows.answers[i]]}`
-    ].join("\n")).join("\n\n");
-  });
-
-  // Loads questions from a PDF, .txt or .csv file into the box, so they can be checked before saving.
-  $("quiz-file").addEventListener("change", () => run("quiz-status", async () => {
-    const file = $("quiz-file").files[0];
-    if (!file) return;
-    if (file.size > 5000000) throw new Error("That file is too big. Please keep it under 5 MB.");
-    let text;
-    if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
-      say("quiz-status", "Reading the PDF…");
-      const lines = await pdfLines(file);
-      if (!lines.length) throw new Error("No text found in this PDF. It may be a scan or photo. Please use a typed PDF, or a .txt or .csv file.");
-      text = linesToText(lines);
-    } else {
-      text = await file.text();
-      if (/\.csv$/i.test(file.name)) text = csvToText(text);
+  $("quiz-confirm").addEventListener("click", () => run("quiz-status", async () => {
+    if (!pending) return;
+    const { details, parsed, text } = pending;
+    $("quiz-confirm").disabled = true;
+    try {
+      await addQuiz(details, parsed);
+      $("quiz-title").value = $("quiz-text").value = $("quiz-file").value = "";
+      hideReview();
+      say("quiz-status", `Test saved with ${parsed.questions.length} question(s).`);
+      await loadQuizzes();
+    } finally {
+      $("quiz-confirm").disabled = false;
     }
-    const count = parseQuestions(text).questions.length;
-    $("quiz-text").value = text;
-    if (!$("quiz-title").value.trim()) $("quiz-title").value = file.name.replace(/\.[^.]+$/, "").slice(0, 100);
-    say("quiz-status", `${count} question(s) loaded from ${file.name}. Choose the grade, subject and test name, then press Add test.`);
-  }).finally(() => { $("quiz-file").value = ""; }));
+  }));
 
-  $("quiz-template").addEventListener("click", () => {
-    const csv = "Question,A,B,C,D,Answer\n\"What is 5 x 6?\",11,30,56,25,B\n\"What is 9 + 8?\",15,16,17,18,C\n";
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv" }));
-    link.download = "mcq-template.csv";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  });
-
-  $("sample-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    run("quiz-status", async () => {
-      const grade = $("sample-grade").value;
-      $("sample-button").disabled = true;
-      try {
-        await loadQuizzes();
-        let added = 0;
-        for (const subject of SUBJECTS) {
-          const id = `sample-${grade}-${subject}`.replace(/\s+/g, "-").toLowerCase();
-          if (quizzes.some((q) => q.id === id)) continue;
-          await addQuiz({ grade, subject, title: "Sample test", visible: false }, SAMPLE_TESTS[subject], id);
-          added += 1;
-        }
-        say("quiz-status", added ? `${added} sample test(s) added as Hidden. View them, then press Show.` : "Those sample tests already exist.");
-        await loadQuizzes();
-      } finally {
-        $("sample-button").disabled = false;
-      }
-    });
+  // Lets the admin fix a mistake: the questions go back into the typing box.
+  $("quiz-edit").addEventListener("click", () => {
+    if (pending) $("quiz-text").value = pending.text;
+    showMode("type");
+    say("quiz-status", "");
+    $("quiz-text").focus();
   });
 
   // ---------- question papers ----------

@@ -64,27 +64,34 @@
       </section>
 
       <section data-section="mcq" hidden>
-        <h2>Ready-made sample tests</h2>
-        <form id="sample-form">
-          <label>Grade<select id="sample-grade" data-grades required><option value="">Select</option></select></label>
-          <p>Adds a 5-question general sample for each of the 6 subjects. Check that they suit the grade before showing them.</p>
-          <button id="sample-button" class="btn dark" type="submit">Add sample tests</button>
-        </form>
         <h2>Create your own test</h2>
         <form id="quiz-form">
           <label>Grade<select id="quiz-grade" data-grades required><option value="">Select</option></select></label>
           <label>Subject<select id="quiz-subject" data-subjects required><option value="">Select</option></select></label>
           <label>Test name<input id="quiz-title" maxlength="100" required></label>
-          <label>Questions (you can add many at once; each has a question, A to D, and an Answer line)<textarea id="quiz-text" rows="16" required placeholder="What is 5 x 6?&#10;A) 11&#10;B) 30&#10;C) 56&#10;D) 25&#10;Answer: B&#10;&#10;What is 9 + 8?&#10;A) 15&#10;B) 16&#10;C) 17&#10;D) 18&#10;Answer: C"></textarea></label>
-          <p class="hint">Or upload a file: a typed <b>PDF</b> or <b>.txt</b> with each question, options A to D and an Answer line, or a spreadsheet saved as <b>.csv</b> (columns: question, A, B, C, D, answer letter). The questions appear in the box above so you can check them.</p>
-          <label>Upload MCQ file<input id="quiz-file" type="file" accept=".pdf,.txt,.csv,application/pdf,text/plain,text/csv"></label>
-          <div class="row-actions">
-            <button id="quiz-sample-text" class="btn light" type="button">Fill 5 sample questions</button>
-            <button id="quiz-template" class="btn light" type="button">Download CSV template</button>
+          <div id="quiz-mode" class="tabs" role="group" aria-label="How to add the questions">
+            <button type="button" data-mode="type" aria-pressed="true">1. Type the questions</button>
+            <button type="button" data-mode="file" aria-pressed="false">2. Upload a PDF or Word file</button>
+          </div>
+          <div id="quiz-type">
+            <label>Questions (up to 20 at a time; each has a question, A to D, and an Answer line)<textarea id="quiz-text" rows="16" placeholder="What is 5 x 6?&#10;A) 11&#10;B) 30&#10;C) 56&#10;D) 25&#10;Answer: B&#10;&#10;What is 9 + 8?&#10;A) 15&#10;B) 16&#10;C) 17&#10;D) 18&#10;Answer: C"></textarea></label>
+          </div>
+          <div id="quiz-upload" hidden>
+            <p class="hint">Use a typed <b>PDF</b> or Word <b>.docx</b> file (up to 20 questions). Each question has its options A to D and an Answer line, like the example in option 1.</p>
+            <label>PDF or Word file<input id="quiz-file" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
           </div>
           <label class="consent-row"><input id="quiz-visible" type="checkbox"><span>Show to students now</span></label>
-          <button id="quiz-button" class="btn dark" type="submit">Add test</button>
+          <button id="quiz-button" class="btn dark" type="submit">Check questions</button>
         </form>
+        <div id="quiz-review" hidden>
+          <h2>Please check before saving</h2>
+          <p id="quiz-review-head"></p>
+          <div id="quiz-review-list"></div>
+          <div class="row-actions">
+            <button id="quiz-confirm" class="btn dark" type="button">Save this test</button>
+            <button id="quiz-edit" class="btn light" type="button">Go back and edit</button>
+          </div>
+        </div>
         <p id="quiz-status" role="status"></p>
         <h2>MCQ tests</h2>
         <div class="table-wrap">

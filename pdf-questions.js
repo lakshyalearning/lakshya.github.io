@@ -34,3 +34,20 @@ export async function pdfLines(file) {
   }
   return lines;
 }
+
+// Reads a Word (.docx) file as a list of lines.
+const WORD_LIBRARY = "https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js";
+let wordReader;
+
+export async function wordLines(file) {
+  wordReader ||= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = WORD_LIBRARY;
+    script.onload = () => resolve(window.mammoth);
+    script.onerror = () => { wordReader = null; reject(new Error("The Word reader could not load. Please check the internet and try again.")); };
+    document.head.append(script);
+  });
+  const mammoth = await wordReader;
+  const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+  return result.value.split(/\r?\n/);
+}
