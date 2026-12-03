@@ -157,7 +157,12 @@ export function setupAdminTools() {
     } else {
       throw new Error("Please choose a PDF or a Word .docx file. (Old .doc files: open in Word and Save As .docx.)");
     }
-    return linesToText(lines);
+    const text = linesToText(lines);
+    if (!text) {
+      const seen = lines.map((l) => l.trim()).filter(Boolean).slice(0, 6).join(" | ").slice(0, 300);
+      throw new Error(`I could read the file but found no questions in it. Each question needs options like "A) ..." to "D) ..." and an "Answer: B" line. This is what I read at the start: ${seen}`);
+    }
+    return text;
   }
 
   function showReview(details, text, parsed) {
