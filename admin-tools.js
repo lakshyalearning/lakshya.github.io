@@ -108,7 +108,9 @@ export function setupAdminTools() {
   async function loadQuizzes() {
     quizzes = (await list("quizzes")).sort(order);
     fillTable($("quiz-rows"), quizzes.map((q) => [
-      q.grade, q.subject, q.title, String(q.questions.length), q.visible ? "Visible" : "Hidden",
+      q.grade, q.subject, q.chapter ? `${q.chapter}: ${q.title}` : q.title,
+      [String(q.questions.length), q.maxMarks && `${q.maxMarks} marks`, q.minutes && `${q.minutes} min`].filter(Boolean).join(" · "),
+      q.visible ? "Visible" : "Hidden",
       group(
         button("View", () => run("quiz-status", () => preview(q))),
         toggle("quizzes", q, "quiz-status", loadQuizzes),
@@ -167,7 +169,9 @@ export function setupAdminTools() {
 
   function showReview(details, parsed) {
     pending = { details, parsed };
-    $("quiz-review-head").textContent = `${details.grade} · ${details.subject} · "${details.title}": ${parsed.questions.length} question(s). Tick the correct answer for each question (if it is not ticked already).`;
+    const extras = [details.chapter && `Chapter: ${details.chapter}`, details.maxMarks && `Maximum marks: ${details.maxMarks}`,
+      details.minutes && `Time: ${details.minutes} minutes`].filter(Boolean).join(" · ");
+    $("quiz-review-head").textContent = `${details.grade} · ${details.subject} · "${details.title}": ${parsed.questions.length} question(s)${extras ? `. ${extras}` : ""}. Tick the correct answer for each question (if it is not ticked already).`;
     $("quiz-review-list").replaceChildren(...parsed.questions.map((question, i) => {
       const box = document.createElement("fieldset");
       box.className = "preview-question review-question";
@@ -199,6 +203,19 @@ export function setupAdminTools() {
       const details = { grade: $("quiz-grade").value, subject: $("quiz-subject").value,
         title: $("quiz-title").value.trim(), visible: $("quiz-visible").checked };
       if (!details.title) throw new Error("Please enter a test name.");
+      // Chapter, marks and time are optional; they are saved only when filled in.
+      const chapter = $("quiz-chapter").value.trim();
+      const maxMarks = Number($("quiz-marks").value);
+      const minutes = Number($("quiz-minutes").value);
+      if (chapter) details.chapter = chapter;
+      if ($("quiz-marks").value.trim()) {
+        if (!Number.isInteger(maxMarks) || maxMarks < 1 || maxMarks > 1000) throw new Error("Maximum marks must be a whole number from 1 to 1000.");
+        details.maxMarks = maxMarks;
+      }
+      if ($("quiz-minutes").value.trim()) {
+        if (!Number.isInteger(minutes) || minutes < 1 || minutes > 300) throw new Error("Time must be a whole number of minutes from 1 to 300.");
+        details.minutes = minutes;
+      }
       $("quiz-button").disabled = true;
       try {
         const text = await questionText();
@@ -227,7 +244,7 @@ export function setupAdminTools() {
     $("quiz-confirm").disabled = true;
     try {
       await addQuiz(details, parsed);
-      $("quiz-title").value = $("quiz-text").value = $("quiz-file").value = "";
+      $("quiz-title").value = $("quiz-text").value = $("quiz-file").value = $("quiz-chapter").value = $("quiz-marks").value = $("quiz-minutes").value = "";
       hideReview();
       say("quiz-status", `Test saved with ${parsed.questions.length} question(s).`);
       await loadQuizzes();

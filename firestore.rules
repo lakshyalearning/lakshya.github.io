@@ -137,7 +137,15 @@ service cloud.firestore {
       allow read: if isAdmin() || canSee(resource.data);
       allow create: if isAdmin() && validItem(request.resource.data)
         && request.resource.data.keys().hasOnly(
-             ['grade', 'subject', 'title', 'questions', 'visible', 'createdAt'])
+             ['grade', 'subject', 'title', 'questions', 'visible', 'createdAt',
+              'chapter', 'maxMarks', 'minutes'])
+        && (!('chapter' in request.resource.data) || validText(request.resource.data.chapter, 100))
+        && (!('maxMarks' in request.resource.data)
+            || (request.resource.data.maxMarks is number && request.resource.data.maxMarks >= 1
+                && request.resource.data.maxMarks <= 1000))
+        && (!('minutes' in request.resource.data)
+            || (request.resource.data.minutes is number && request.resource.data.minutes >= 1
+                && request.resource.data.minutes <= 300))
         && request.resource.data.questions is list
         && request.resource.data.questions.size() > 0
         && request.resource.data.questions.size() <= 50;

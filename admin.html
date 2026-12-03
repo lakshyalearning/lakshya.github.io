@@ -68,7 +68,10 @@
         <form id="quiz-form">
           <label>Grade<select id="quiz-grade" data-grades required><option value="">Select</option></select></label>
           <label>Subject<select id="quiz-subject" data-subjects required><option value="">Select</option></select></label>
+          <label>Chapter (optional)<input id="quiz-chapter" maxlength="100" placeholder="e.g. AP and GP"></label>
           <label>Test name<input id="quiz-title" maxlength="100" required></label>
+          <label>Maximum marks (optional)<input id="quiz-marks" type="number" min="1" max="1000" step="1" inputmode="numeric" placeholder="e.g. 20"></label>
+          <label>Time in minutes (optional: the clock starts when the student starts the test)<input id="quiz-minutes" type="number" min="1" max="300" step="1" inputmode="numeric" placeholder="e.g. 30"></label>
           <div id="quiz-mode" class="tabs" role="group" aria-label="How to add the questions">
             <button type="button" data-mode="type" aria-pressed="true">1. Type the questions</button>
             <button type="button" data-mode="file" aria-pressed="false">2. Upload a PDF or Word file</button>
@@ -96,7 +99,7 @@
         <h2>MCQ tests</h2>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Grade</th><th>Subject</th><th>Test</th><th>Questions</th><th>Students see it</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Grade</th><th>Subject</th><th>Test</th><th>Questions · marks · time</th><th>Students see it</th><th>Actions</th></tr></thead>
             <tbody id="quiz-rows"></tbody>
           </table>
         </div>

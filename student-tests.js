@@ -130,6 +130,21 @@ export async function loadStudentTests(uid, grade, report) {
   const reportQuizzes = () => report({ mcq: makePart(quizzes,
     quizzes.filter((q) => percents.get(q.id) >= PASS).map((q) => q.id)) });
 
+  const titleOf = (quiz) => (quiz.chapter ? `${quiz.chapter}: ${quiz.title}` : quiz.title);
+  const facts = (quiz) => [`${quiz.questions.length} questions`, quiz.maxMarks && `${quiz.maxMarks} marks`,
+    quiz.minutes && `${quiz.minutes} min`].filter(Boolean).join(" · ");
+  const round = (n) => Math.round(n * 100) / 100;
+
+  // ---- the test clock ----
+  // The start time (and answers so far) are kept on this device, so a refresh does not restart the clock.
+  const saveKey = (quiz) => `lakshyaTest:${uid}:${quiz.id}`;
+  const readSaved = (quiz) => { try { return JSON.parse(localStorage.getItem(saveKey(quiz))); } catch { return null; } };
+  const writeSaved = (quiz, value) => {
+    try { value ? localStorage.setItem(saveKey(quiz), JSON.stringify(value)) : localStorage.removeItem(saveKey(quiz)); } catch {}
+  };
+  let stopClock = () => {};
+  const clock = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+
   // The answers can be read only for tests this student has submitted.
   const readKey = async (quizId) => (await store.getDoc(store.doc(db, "keys", quizId))).data().answers;
 
@@ -149,24 +164,44 @@ export async function loadStudentTests(uid, grade, report) {
     $("quiz-list").hidden = false;
     fillTable($("quiz-rows"), quizzes.map((quiz) => {
       const attempt = attempts.get(quiz.id);
-      if (!attempt) return [quiz.subject, quiz.title, String(quiz.questions.length), button("Start test", () => showTest(quiz))];
+      if (!attempt) return [quiz.subject, titleOf(quiz), facts(quiz), button("Start test", () => startTest(quiz))];
       const percent = percents.get(quiz.id);
       const action = make("span");
       action.append(button("View result", () => showResult(quiz, attempt.answers)));
       if (percent !== undefined) action.append(percent >= PASS ? make("span", `✔ Completed ${percent}%`, "done") : make("span", `${percent}% (need ${PASS}%)`, "not-done"));
-      return [quiz.subject, quiz.title, String(quiz.questions.length), action];
+      return [quiz.subject, titleOf(quiz), facts(quiz), action];
     }), "No tests yet.");
   }
 
   function open(title) {
+    stopClock();
     $("quiz-list").hidden = true;
     const back = button("← Back to tests", () => loadQuizzes().catch((err) => ($("quiz-status").textContent = friendlyError(err.code))));
     $("quiz-status").textContent = "";
     $("quiz-view").replaceChildren(back, make("h3", title));
   }
 
+  // Asks before starting a timed test, because the clock cannot be stopped.
+  function startTest(quiz) {
+    const resumed = quiz.minutes && readSaved(quiz);
+    if (quiz.minutes && !resumed && !confirm(`This test has a time limit of ${quiz.minutes} minutes. The clock starts now and cannot be stopped. Start the test?`)) return;
+    showTest(quiz);
+  }
+
   function showTest(quiz) {
-    open(`${quiz.subject}: ${quiz.title}`);
+    open(`${quiz.subject}: ${titleOf(quiz)}`);
+    const timed = Number(quiz.minutes) > 0;
+    let saved = timed ? readSaved(quiz) : null;
+    if (timed && !saved) {
+      saved = { start: Date.now(), answers: {} };
+      writeSaved(quiz, saved);
+    }
+    const info = [`${quiz.questions.length} questions`, quiz.maxMarks && `Maximum marks: ${quiz.maxMarks}`,
+      timed && `Time: ${quiz.minutes} minutes`].filter(Boolean).join("   ·   ");
+    $("quiz-view").append(make("p", info, "notice"));
+    const timer = make("p", "", "test-clock");
+    if (timed) $("quiz-view").append(timer);
+
     const form = document.createElement("form");
     quiz.questions.forEach((question, i) => {
       const set = make("fieldset", "", "question");
@@ -178,32 +213,67 @@ export async function loadStudentTests(uid, grade, report) {
         radio.name = `q${i}`;
         radio.value = j;
         radio.required = true;
+        radio.checked = saved?.answers?.[i] === j;
+        radio.addEventListener("change", () => {
+          if (!timed) return;
+          saved.answers[i] = j;
+          writeSaved(quiz, saved);
+        });
         label.append(radio, make("span", `${LETTERS[j]}) ${option}`));
         set.append(label);
       });
       form.append(set);
     });
     const submit = make("button", "Submit answers", "btn dark");
-    form.append(make("p", "You can submit this test only once."), submit);
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (!confirm("Submit your answers? You cannot change them afterwards.")) return;
+    form.append(make("p", timed ? "You can submit this test only once. It is also submitted automatically when the time is over." : "You can submit this test only once."), submit);
+
+    let sending = false;
+    async function send(auto) {
+      if (sending) return;
+      sending = true;
+      stopClock();
       submit.disabled = true;
-      const answers = quiz.questions.map((_, i) => Number(new FormData(form).get(`q${i}`)));
+      // A question left empty counts as -1 (wrong).
+      const data = new FormData(form);
+      const answers = quiz.questions.map((_, i) => (data.get(`q${i}`) === null ? -1 : Number(data.get(`q${i}`))));
       try {
         await store.setDoc(store.doc(db, "attempts", `${uid}_${quiz.id}`),
           { uid, quizId: quiz.id, answers, createdAt: store.serverTimestamp() });
-        await showResult(quiz, answers);
+        writeSaved(quiz, null);
+        await showResult(quiz, answers, auto);
       } catch (err) {
+        sending = false;
         submit.disabled = false;
         $("quiz-status").textContent = friendlyError(err.code);
+        if (timed) startClock();
       }
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!confirm("Submit your answers? You cannot change them afterwards.")) return;
+      send(false);
     });
+
+    function startClock() {
+      const tick = () => {
+        const left = Math.max(0, Math.ceil((saved.start + quiz.minutes * 60000 - Date.now()) / 1000));
+        timer.textContent = `⏱ Time left: ${clock(left)}`;
+        timer.classList.toggle("low", left <= 60);
+        if (left === 0) send(true);
+      };
+      tick();
+      const id = setInterval(tick, 1000);
+      stopClock = () => { clearInterval(id); stopClock = () => {}; };
+    }
+
     $("quiz-view").append(form);
+    if (timed) startClock();
   }
 
-  async function showResult(quiz, answers) {
-    open(`${quiz.subject}: ${quiz.title}`);
+  async function showResult(quiz, answers, auto = false) {
+    open(`${quiz.subject}: ${titleOf(quiz)}`);
+    if (auto) $("quiz-view").append(make("p", "⏱ Time is over. Your answers were submitted automatically.", "not-done"));
     try {
       // The database releases the answers only after this student has submitted.
       const key = await readKey(quiz.id);
@@ -211,6 +281,7 @@ export async function loadStudentTests(uid, grade, report) {
       percents.set(quiz.id, percentOf(right, key.length));
       reportQuizzes();
       $("quiz-view").append(make("p", `Your score: ${right} out of ${key.length}`, "score"),
+        ...(quiz.maxMarks ? [make("p", `Marks: ${round(right / key.length * quiz.maxMarks)} out of ${quiz.maxMarks}`, "score")] : []),
         passed(right, key.length) ? make("p", "✔ Test completed. Well done!", "done")
           : make("p", `You need ${PASS}% to complete this test. Ask your teacher to allow a retake.`));
       quiz.questions.forEach((question, i) => {

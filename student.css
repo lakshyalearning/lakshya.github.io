@@ -118,3 +118,5 @@ button.material:hover{border-color:#5967d9;background:#f5f6ff}
   #papers-panel td:first-child{width:100%;font-weight:750}
   #papers-panel td:nth-child(2){width:100%}
 }
+.test-clock{position:sticky;top:0;z-index:3;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#e5e8ff;color:#27318a;font-weight:750;font-size:1.15rem;text-align:center}
+.test-clock.low{background:#fdecec;color:#8a1c1c}
