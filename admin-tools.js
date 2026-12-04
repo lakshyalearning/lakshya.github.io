@@ -5,6 +5,7 @@ import { pdfLines, wordLines } from "./pdf-questions.js";
 import { prepareUpload } from "./files.js";
 import { addLogo } from "./stamp.js";
 import { button } from "./student-tests.js";
+import { addFilters } from "./filters.js";
 import { setupAdminProgress } from "./admin-progress.js";
 import { setupAdminMaterials } from "./admin-materials.js";
 
@@ -355,6 +356,12 @@ export function setupAdminTools() {
   }
 
   $("access-search").addEventListener("input", renderAccess);
+
+  // Grade and subject filters above the tables.
+  addFilters($("access-rows"), { grade: 1 });
+  addFilters($("quiz-rows"), { grade: 0, subject: 1, search: true });
+  addFilters($("paper-rows"), { grade: 0, subject: 1, search: true });
+  addFilters($("score-rows"), { grade: 2, subject: 3, search: true });
 
   // Called after the admin has been confirmed and the students are loaded.
   return function load(students) {

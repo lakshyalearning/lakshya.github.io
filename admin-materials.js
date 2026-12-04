@@ -1,6 +1,7 @@
 // Admin "Videos & PDFs" tab: study material for each chapter.
 import { db, store, friendlyError, GRADES, fillTable, showDate } from "./auth.js";
 import { SUBJECTS } from "./tests.js";
+import { addFilters } from "./filters.js";
 import { chapterKey } from "./progress.js";
 import { prepareUpload } from "./files.js";
 import { addLogo } from "./stamp.js";
@@ -21,6 +22,8 @@ const list = async (name) => (await store.getDocs(store.collection(db, name))).d
 export function setupAdminMaterials() {
   let lessons = [];
   let materials = [];
+
+  addFilters($("material-rows"), { grade: 0, subject: 1, search: true });
 
   // The chapters already known for the chosen grade and subject.
   function chapters() {

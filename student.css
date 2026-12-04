@@ -120,3 +120,15 @@ button.material:hover{border-color:#5967d9;background:#f5f6ff}
 }
 .test-clock{position:sticky;top:0;z-index:3;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#e5e8ff;color:#27318a;font-weight:750;font-size:1.15rem;text-align:center}
 .test-clock.low{background:#fdecec;color:#8a1c1c}
+/* Phones: show each MCQ test as a small card, so words and the Start button are not cut. */
+@media(max-width:600px){
+  #quiz-list table,#quiz-list tbody{display:block;width:100%}
+  #quiz-list thead{display:none}
+  #quiz-list tr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px;padding:12px 0;border-bottom:1px solid #e7e8ea}
+  #quiz-list td{display:block;border:0;padding:0;font-size:.95rem;min-width:0}
+  #quiz-list td:nth-child(1){order:1;font-size:.8rem;font-weight:750;color:#626d7c;text-transform:uppercase;letter-spacing:.04em;width:100%}
+  #quiz-list td:nth-child(2){order:2;width:100%;font-weight:750;overflow-wrap:anywhere}
+  #quiz-list td:nth-child(3){order:3;color:#626d7c;font-size:.85rem}
+  #quiz-list td:nth-child(4){order:4;white-space:nowrap}
+  #quiz-list td .row-button{white-space:nowrap}
+}

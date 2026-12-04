@@ -228,6 +228,10 @@
             GRADES, fillTable, fileLink, paperLink, showDate } = await import("./auth.js");
     const { setupAdminTools } = await import("./admin-tools.js");
     const loadTools = setupAdminTools();
+    const { addFilters } = await import("./filters.js");
+    addFilters($("rows"), { grade: 3 });
+    addFilters($("result-rows"), { grade: 2, search: true });
+    addFilters($("lesson-rows"), { grade: 1, subject: 2, search: true });
     let students = [];
     let people = new Map();
     $("lesson-grade").append(...GRADES.map((g) => new Option(g)));

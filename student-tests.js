@@ -1,6 +1,7 @@
 // MCQ tests and question papers on the student page.
 import { db, store, friendlyError, fillTable, fileLink, paperLink } from "./auth.js";
 import { SUBJECTS, LETTERS, score } from "./tests.js";
+import { addFilters } from "./filters.js";
 import { PASS, passed, percentOf, makePart } from "./progress.js";
 
 const $ = (id) => document.getElementById(id);
@@ -22,7 +23,15 @@ const make = (tag, text, className) => {
 };
 
 // `report` sends each piece of progress to the "My progress" card.
+let filtersAdded = false;
+
 export async function loadStudentTests(uid, grade, report) {
+  // Subject filter and search above the test and question paper lists (added once).
+  if (!filtersAdded) {
+    filtersAdded = true;
+    addFilters($("quiz-rows"), { subject: 0, search: true });
+    addFilters($("paper-rows"), { subject: 0, search: true });
+  }
   const access = await store.getDoc(store.doc(db, "access", uid));
   const allowed = access.exists() ? access.data().subjects : [];
   const subjects = SUBJECTS.filter((s) => allowed.includes(s));
