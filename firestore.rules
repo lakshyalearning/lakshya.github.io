@@ -70,7 +70,12 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && (!('city' in request.resource.data) || validText(request.resource.data.city, 80));
 
-      allow update, delete: if false;
+      // Only an admin can change a student's grade, or delete the student.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['grade'])
+        && request.resource.data.grade in
+             ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'IIT-JEE', 'NEET', 'SAT'];
+      allow delete: if isAdmin();
     }
 
     // Profile pictures: a student changes only their own.
@@ -81,6 +86,7 @@ service cloud.firestore {
         && request.resource.data.image is string
         && request.resource.data.image.size() <= 100000
         && request.resource.data.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+      allow delete: if isAdmin();
     }
 
     // Lesson plans: written by admins, read by students of the same grade.

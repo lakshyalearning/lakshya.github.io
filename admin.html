@@ -51,10 +51,11 @@
       <p id="count"></p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Registered</th><th>Student</th><th>Parent / Guardian</th><th>Grade</th><th>Phone</th><th>Email</th></tr></thead>
+          <thead><tr><th>Registered</th><th>Student</th><th>Parent / Guardian</th><th>Grade</th><th>Phone</th><th>Email</th><th>Change grade or delete</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
+      <p id="student-status" role="status"></p>
     </div>
     <div id="tools" hidden>
       <section data-section="access" hidden>
@@ -308,13 +309,85 @@
       document.querySelectorAll("[data-section]").forEach((s) => { s.hidden = s.dataset.section !== tab; });
     });
 
+    const studentStatus = (text) => { $("student-status").textContent = text; };
+
+    // A grade list with "Change grade" and "Delete" buttons for one student.
+    function manageControls(student) {
+      const box = document.createElement("span");
+      box.className = "row-actions";
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", `New grade for ${student.data.studentName}`);
+      select.append(...GRADES.map((g) => new Option(g, g, false, g === student.data.grade)));
+      const change = document.createElement("button");
+      change.type = "button";
+      change.className = "row-button change";
+      change.textContent = "Change grade";
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "row-button";
+      remove.textContent = "Delete";
+      change.addEventListener("click", () => changeGrade(student, select.value, box));
+      remove.addEventListener("click", () => deleteStudent(student, box));
+      box.append(select, change, remove);
+      return box;
+    }
+
+    const lock = (box, on) => box.querySelectorAll("button,select").forEach((x) => { x.disabled = on; });
+    const refreshOthers = () => document.dispatchEvent(new CustomEvent("students-changed"));
+
+    async function changeGrade(student, grade, box) {
+      const { studentName, grade: old } = student.data;
+      if (grade === old) { studentStatus(`${studentName} is already in ${old}.`); return; }
+      if (!confirm(`Change ${studentName}'s grade from ${old} to ${grade}?\n\nThey will then see the tests and papers of ${grade}.`)) return;
+      lock(box, true);
+      try {
+        await store.updateDoc(store.doc(db, "students", student.id), { grade });
+        student.data.grade = grade;
+        student.cells[3] = grade;
+        if (people.get(student.id)) people.get(student.id).grade = grade;
+        studentStatus(`${studentName} is now in ${grade}.`);
+        render();
+        refreshOthers();
+      } catch (err) {
+        studentStatus(friendlyError(err.code));
+        lock(box, false);
+      }
+    }
+
+    // Removes the student's profile and everything saved for them. Their login (email and
+    // password) stays in Firebase Authentication until it is deleted there.
+    async function deleteStudent(student, box) {
+      const { studentName, email } = student.data;
+      if (!confirm(`Delete ${studentName} (${email})?\n\nTheir profile, photo, subject access, scores and progress will be deleted. This cannot be undone.`)) return;
+      lock(box, true);
+      try {
+        studentStatus("Deleting…");
+        const uid = student.id;
+        for (const name of ["attempts", "worksheetDone", "results"]) {
+          const found = await store.getDocs(store.query(store.collection(db, name), store.where("uid", "==", uid)));
+          for (const d of found.docs) await store.deleteDoc(d.ref);
+        }
+        for (const name of ["chapterProgress", "access", "photos"]) await store.deleteDoc(store.doc(db, name, uid));
+        await store.deleteDoc(store.doc(db, "students", uid));
+        students = students.filter((x) => x.id !== uid);
+        people.delete(uid);
+        studentStatus(`${studentName} was deleted. To block their login completely, also delete their email in Firebase: Authentication, Users.`);
+        render();
+        refreshOthers();
+      } catch (err) {
+        studentStatus(friendlyError(err.code));
+        lock(box, false);
+      }
+    }
+
     function render() {
       const query = $("search").value.trim().toLowerCase();
-      const found = students.filter((s) => s.join(" ").toLowerCase().includes(query));
-      $("rows").replaceChildren(...found.map((cells) => {
+      const found = students.filter((s) => s.cells.join(" ").toLowerCase().includes(query));
+      $("rows").replaceChildren(...found.map((student) => {
         const row = document.createElement("tr");
         // textContent keeps anything a student typed from running as code.
-        cells.forEach((value) => { row.insertCell().textContent = value; });
+        student.cells.forEach((value) => { row.insertCell().textContent = value; });
+        row.insertCell().append(manageControls(student));
         return row;
       }));
       $("count").textContent = `${found.length} of ${students.length} students`;
@@ -334,12 +407,12 @@
         const result = await store.getDocs(store.collection(db, "students"));
         people = new Map(result.docs.map((d) => [d.id, d.data()]));
         students = result.docs
-          .map((d) => d.data())
-          .sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0))
-          .map((s) => [
-            s.createdAt ? s.createdAt.toDate().toLocaleDateString("en-IN") : "",
-            s.studentName, s.parentName, s.grade, s.phone, s.email
-          ]);
+          .map((d) => ({ id: d.id, data: d.data() }))
+          .sort((a, b) => (b.data.createdAt?.toMillis() || 0) - (a.data.createdAt?.toMillis() || 0))
+          .map(({ id, data: s }) => ({
+            id, data: s,
+            cells: [s.createdAt ? s.createdAt.toDate().toLocaleDateString("en-IN") : "", s.studentName, s.parentName, s.grade, s.phone, s.email]
+          }));
         render();
         $("panel").hidden = current !== "students";
         showMessage("");

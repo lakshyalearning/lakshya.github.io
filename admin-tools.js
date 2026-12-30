@@ -356,6 +356,8 @@ export function setupAdminTools() {
   }
 
   $("access-search").addEventListener("input", renderAccess);
+  // When a student's grade is changed or the student is deleted, refresh the tables that show them.
+  document.addEventListener("students-changed", () => { renderAccess(); run("score-status", loadScores); });
 
   // Grade and subject filters above the tables.
   addFilters($("access-rows"), { grade: 1 });
