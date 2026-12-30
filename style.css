@@ -144,10 +144,23 @@ nav a{text-decoration:none;color:#4e5867;font-size:1rem}
   font-weight:600;
   color:#4e5867
 }
-.partner-bar img{height:30px;width:auto;display:block}
+.partner-bar{position:relative;z-index:60}
+.partner-link{position:relative;display:flex;align-items:center;gap:8px;color:#18202b;text-decoration:none}
+.partner-link>img{height:30px;width:auto;display:block}
+.partner-name{font-size:1.05rem;font-weight:800;letter-spacing:0}
+.partner-name b{color:#5967d9}
+/* Hover card, like the one a browser shows for a tab: title, then the address. */
+.partner-tip{position:absolute;top:calc(100% + 8px);right:0;width:340px;max-width:86vw;display:none;flex-direction:column;gap:10px;padding:12px 14px;border-radius:8px;background:#1f2430;color:#f1f3f8;font-size:.92rem;font-weight:500;line-height:1.4;text-align:left;box-shadow:0 8px 28px #0006;pointer-events:none}
+.partner-tip-title{overflow-wrap:anywhere}
+.partner-tip-url{display:flex;align-items:center;gap:8px;font-weight:700;color:#fff}
+.partner-tip-url img{height:20px;width:auto}
+.partner-link:hover .partner-tip,.partner-link:focus-visible .partner-tip,.partner-link:focus .partner-tip{display:flex}
 @media(max-width:850px){
   .partner-bar{padding:6px 5%;justify-content:center;font-size:.78rem}
-  .partner-bar img{height:24px}
+  .partner-link>img{height:24px}
+  .partner-name{font-size:.95rem}
+  .partner-link{position:static}
+  .partner-tip{top:calc(100% + 4px);left:5%;right:5%;width:auto;max-width:none}
 }
 
 /* =========================
