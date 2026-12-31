@@ -163,3 +163,29 @@ button.material:hover{border-color:#5967d9;background:#f5f6ff}
 #board-rows tr.me{background:#e8f5ef;font-weight:700}
 @media (max-width:760px){.today-grid{grid-template-columns:1fr}.badge-grid{grid-template-columns:repeat(4,1fr)}}
 @media (prefers-reduced-motion:reduce){.streak-flame span{animation:none}}
+
+/* More life on the student page and in tests */
+.panel{animation:panel-in .35s ease}
+@keyframes panel-in{from{opacity:0;transform:translateY(10px)}}
+.track .fill{animation:fill-in 1s cubic-bezier(.2,.8,.2,1)}
+@keyframes fill-in{from{width:0}}
+.action{transition:transform .15s ease,filter .15s ease}
+.action:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.action:active{transform:scale(.96)}
+.badge.on{animation:pop .5s ease backwards}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;z-index:10000;box-shadow:0 10px 30px #0004;animation:toast 4.2s ease forwards}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,20px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.panel label.option{padding:8px 10px;border:2px solid transparent;border-radius:10px;cursor:pointer;transition:background .15s,border-color .15s}
+.panel label.option:hover{background:#f3f5ff}
+.panel label.option:has(input:checked){background:#eaedff;border-color:#5967d9}
+.answer-bar{position:sticky;top:0;z-index:5;background:#fff;padding:8px 0 10px}
+.answer-bar .track{height:12px;border-radius:99px;background:#e8eaf0;overflow:hidden}
+.answer-bar .fill{height:100%;background:linear-gradient(90deg,#5967d9,#1a9b6c);transition:width .3s ease;animation:none}
+.answer-bar small{display:block;margin-bottom:4px;font-weight:700;color:#4b5563}
+.ring{--p:0;width:130px;height:130px;border-radius:50%;margin:8px auto 12px;display:grid;place-items:center;background:conic-gradient(#1a9b6c calc(var(--p)*1%),#e8eaf0 0)}
+.ring span{width:100px;height:100px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:1.7rem;font-weight:800}
+.ring.low{background:conic-gradient(#e8590c calc(var(--p)*1%),#e8eaf0 0)}
+.result-note{text-align:center;font-weight:800;font-size:1.15rem}
+#quiz-view .question.right,#quiz-view .question.wrong{animation:panel-in .4s ease backwards;animation-delay:var(--d,0ms)}
+@media (prefers-reduced-motion:reduce){.panel,.track .fill,.badge.on,.toast,#quiz-view .question{animation:none!important}}

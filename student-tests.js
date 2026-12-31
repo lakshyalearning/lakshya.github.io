@@ -217,6 +217,20 @@ export async function loadStudentTests(uid, grade, report) {
     if (timed) $("quiz-view").append(timer);
 
     const form = document.createElement("form");
+    const bar = make("div", "", "answer-bar");
+    const barText = make("small", "");
+    const barTrack = make("div", "", "track");
+    const barFill = make("div", "", "fill");
+    barTrack.append(barFill);
+    bar.append(barText, barTrack);
+    form.append(bar);
+    const answered = () => quiz.questions.filter((_, i) => new FormData(form).get(`q${i}`) !== null).length;
+    const updateBar = () => {
+      const n = answered();
+      barText.textContent = `Answered ${n} of ${quiz.questions.length}${n === quiz.questions.length ? " 🎯 All done. Check and submit!" : ""}`;
+      barFill.style.width = `${n * 100 / quiz.questions.length}%`;
+    };
+    form.addEventListener("change", updateBar);
     quiz.questions.forEach((question, i) => {
       const set = make("fieldset", "", "question");
       set.append(make("legend", `${i + 1}. ${question.q}`));
@@ -265,7 +279,8 @@ export async function loadStudentTests(uid, grade, report) {
 
     form.addEventListener("submit", (event) => {
       event.preventDefault();
-      if (!confirm("Submit your answers? You cannot change them afterwards.")) return;
+      const empty = quiz.questions.length - answered();
+      if (!confirm(`${empty ? `You have not answered ${empty} question${empty > 1 ? "s" : ""}. ` : ""}Submit your answers? You cannot change them afterwards.`)) return;
       send(false);
     });
 
@@ -282,6 +297,7 @@ export async function loadStudentTests(uid, grade, report) {
     }
 
     $("quiz-view").append(form);
+    updateBar();
     if (timed) startClock();
   }
 
@@ -294,7 +310,22 @@ export async function loadStudentTests(uid, grade, report) {
       const right = score(answers, key);
       percents.set(quiz.id, percentOf(right, key.length));
       reportQuizzes();
-      $("quiz-view").append(make("p", `Your score: ${right} out of ${key.length}`, "score"),
+      const percent = percentOf(right, key.length);
+      const ring = make("div", "", percent >= PASS ? "ring" : "ring low");
+      const ringText = make("span", "0%");
+      ring.append(ringText);
+      const t0 = performance.now();
+      (function spin(now) {
+        const t = Math.min(1, (now - t0) / 1100);
+        const v = Math.round(percent * (1 - Math.pow(1 - t, 3)));
+        ring.style.setProperty("--p", v);
+        ringText.textContent = `${v}%`;
+        if (t < 1) requestAnimationFrame(spin);
+      })(t0);
+      const note = percent === 100 ? "💯 Perfect! Superstar!" : percent >= PASS ? "🎉 Great job!"
+        : percent >= 50 ? "👍 Good try. A little more practice!" : "💪 Keep going. You will get there!";
+      $("quiz-view").append(ring, make("p", note, "result-note"),
+        make("p", `Your score: ${right} out of ${key.length}`, "score"),
         ...(quiz.maxMarks ? [make("p", `Marks: ${round(right / key.length * quiz.maxMarks)} out of ${quiz.maxMarks}`, "score")] : []),
         passed(right, key.length) ? make("p", "✔ Test completed. Well done! 🎉", "done")
           : make("p", `You need ${PASS}% to complete this test. Ask your teacher to allow a retake.`));
@@ -302,6 +333,7 @@ export async function loadStudentTests(uid, grade, report) {
       quiz.questions.forEach((question, i) => {
         const right = answers[i] === key[i];
         const box = make("div", "", `question ${right ? "right" : "wrong"}`);
+        box.style.setProperty("--d", `${Math.min(i, 12) * 60}ms`);
         box.append(make("strong", `${i + 1}. ${question.q}`),
           make("div", `${right ? "✔" : "✘"} Your answer: ${question.options[answers[i]] ?? "none"}`));
         if (!right) box.append(make("div", `Correct answer: ${question.options[key[i]]}`));

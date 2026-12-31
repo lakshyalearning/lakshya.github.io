@@ -245,7 +245,9 @@
         }
         uid = user.uid;
         extras = setupEngage(uid, profile);
-        $("title").textContent = `Welcome, ${profile.studentName}`;
+        const hour = new Date().getHours();
+        const hello = hour < 12 ? "Good morning ☀️" : hour < 17 ? "Good afternoon 🌤️" : "Good evening 🌙";
+        $("title").textContent = `${hello}, ${profile.studentName.trim().split(/\s+/)[0]}!`;
         $("grade-badge").textContent = profile.grade || "";
         $("grade-badge").hidden = !profile.grade;
         document.querySelectorAll("[data-field]").forEach((el) => { el.textContent = profile[el.dataset.field] || ""; });

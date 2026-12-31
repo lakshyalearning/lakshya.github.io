@@ -25,6 +25,25 @@ export const BADGES = [
   { icon: "🚀", name: "7-day streak", hint: "Visit 7 days in a row", has: (s) => s.best >= 7 || s.days >= 7 }
 ];
 
+// Shows a number counting up from what is on screen now.
+function countTo(el, end) {
+  const from = Number(el.textContent) || 0;
+  if (from === end || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = end; return; }
+  const start = performance.now();
+  (function step(now) {
+    const t = Math.min(1, (now - start) / 800);
+    el.textContent = Math.round(from + (end - from) * t);
+    if (t < 1) requestAnimationFrame(step);
+  })(start);
+}
+
+export function toast(text) {
+  const el = make("div", text, "toast");
+  el.setAttribute("role", "status");
+  document.body.append(el);
+  setTimeout(() => el.remove(), 4300);
+}
+
 export function confetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const canvas = make("canvas");
@@ -64,13 +83,28 @@ export function setupEngage(uid, profile) {
 
   const points = () => stats.passed * 10 + stats.sheets * 5 + stats.chapters * 5 + stats.days;
 
+  // A pop-up when a badge is won for the first time on this device.
+  function announceNew(earned) {
+    if (!["tests", "sheets", "chapters", "days"].every((k) => seen.has(k))) return;
+    const key = `lakshyaBadges:${uid}`;
+    let before = null;
+    try { before = JSON.parse(localStorage.getItem(key)); } catch {}
+    const now = BADGES.filter((_, i) => earned[i]).map((b) => b.name);
+    if (before) {
+      const fresh = now.filter((n) => !before.includes(n));
+      if (fresh.length) { toast(`${BADGES.find((b) => b.name === fresh[0]).icon} New badge: ${fresh.join(", ")}!`); confetti(); }
+    }
+    try { localStorage.setItem(key, JSON.stringify(now)); } catch {}
+  }
+
   function drawBadges() {
     const merged = { ...stats, best: Math.max(stats.best, 0) };
     // Streak badges use the streak numbers, test badges use the best test score.
     const earned = BADGES.map((b) => b.has({ ...merged, best: b.name.includes("streak") ? stats.bestDays : stats.best }));
-    $("streak-days").textContent = stats.days;
+    countTo($("streak-days"), stats.days);
     $("streak-text").textContent = stats.days === 1 ? "day streak" : "days in a row";
-    $("my-points").textContent = points();
+    countTo($("my-points"), points());
+    announceNew(earned);
     $("badge-count").textContent = `${earned.filter(Boolean).length} of ${BADGES.length} badges`;
     $("badge-grid").replaceChildren(...BADGES.map((b, i) => {
       const item = make("li", "", earned[i] ? "badge on" : "badge");
