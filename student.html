@@ -27,6 +27,7 @@
 <header class="student-top">
   <address class="contact" id="contact" hidden>
     <div><span aria-hidden="true">👤</span><strong data-field="studentName"></strong></div>
+    <div><span aria-hidden="true">🎓</span><strong data-field="grade"></strong></div>
     <div><span aria-hidden="true">📞</span><span data-field="phone"></span></div>
     <div><span aria-hidden="true">✉️</span><span data-field="email"></span></div>
     <div id="city-row"><span aria-hidden="true">📍</span><span data-field="city"></span></div>
@@ -40,6 +41,7 @@
 
 <main class="student-main">
   <h1 id="title">Student Zone</h1>
+  <p class="grade-line"><span id="grade-badge" class="grade-badge" hidden></span></p>
   <p id="message" class="notice" role="status">Loading…</p>
 
   <div id="home" hidden>
@@ -211,6 +213,8 @@
         }
         uid = user.uid;
         $("title").textContent = `Welcome, ${profile.studentName}`;
+        $("grade-badge").textContent = profile.grade || "";
+        $("grade-badge").hidden = !profile.grade;
         document.querySelectorAll("[data-field]").forEach((el) => { el.textContent = profile[el.dataset.field] || ""; });
         $("city-row").hidden = !profile.city;
         $("initial").textContent = profile.studentName.trim().charAt(0).toUpperCase();

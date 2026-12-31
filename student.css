@@ -132,3 +132,7 @@ button.material:hover{border-color:#5967d9;background:#f5f6ff}
   #quiz-list td:nth-child(4){order:4;white-space:nowrap}
   #quiz-list td .row-button{white-space:nowrap}
 }
+
+/* Grade shown under the welcome title */
+.grade-line { text-align: center; margin: 4px 0 10px; }
+.grade-badge { display: inline-block; padding: 4px 14px; border-radius: 999px; background: #e8f5ef; color: #0b6b52; font-weight: 700; border: 1px solid #b9e0d0; }
