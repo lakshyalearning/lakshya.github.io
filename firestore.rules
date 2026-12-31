@@ -251,6 +251,26 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Enquiries from website visitors (demo requests, chat messages, interest forms).
+    // Anyone can send one; only an admin can read or delete them.
+    match /enquiries/{enquiryId} {
+      allow create: if request.resource.data.keys().hasOnly(
+          ['type', 'name', 'student', 'grade', 'phone', 'email', 'subjects', 'details', 'date', 'session', 'createdAt'])
+        && request.resource.data.type in ['demo', 'message', 'register']
+        && validText(request.resource.data.name, 100)
+        && validText(request.resource.data.phone, 30)
+        && (!('student' in request.resource.data) || validText(request.resource.data.student, 100))
+        && (!('grade' in request.resource.data) || validText(request.resource.data.grade, 20))
+        && (!('email' in request.resource.data) || validText(request.resource.data.email, 120))
+        && (!('subjects' in request.resource.data) || validText(request.resource.data.subjects, 200))
+        && (!('details' in request.resource.data) || validText(request.resource.data.details, 600))
+        && (!('date' in request.resource.data) || validText(request.resource.data.date, 40))
+        && (!('session' in request.resource.data) || validText(request.resource.data.session, 60))
+        && request.resource.data.createdAt == request.time;
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
     // Notices from the academy.
     match /announcements/{noticeId} {
       allow read: if signedIn();

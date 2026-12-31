@@ -203,10 +203,7 @@
   <div class="eyebrow">BOOK A DEMO CLASS</div>
   <h2>Pick a day and time. Try a class.</h2>
   <p class="intro">Choose a date and session. The academy will confirm by phone.</p>
-  <form id="demo-form" action="https://formsubmit.co/connect.sristi@gmail.com" method="POST" class="demo-form">
-    <input type="hidden" name="_subject" value="Demo class request - Lakshya Learning Academy">
-    <input type="hidden" name="_captcha" value="true">
-    <input type="hidden" name="_template" value="table">
+  <form id="demo-form" class="demo-form">
     <label>Parent / Guardian Name<input required name="parent_name" id="d-parent" type="text"></label>
     <label>Student Name<input required name="student_name" id="d-student" type="text"></label>
     <label>Student Grade
@@ -249,10 +246,7 @@
     <div class="eyebrow">ADMISSIONS</div>
     <h2>Register your interest.</h2>
     <p class="intro">Complete the form below and the academy can contact you with the appropriate batch, fee details and next steps.</p>
-    <form action="https://formsubmit.co/connect.sristi@gmail.com" method="POST">
-      <input type="hidden" name="_subject" value="New Lakshya Learning Academy Registration">
-      <input type="hidden" name="_captcha" value="true">
-      <input type="hidden" name="_template" value="table">
+    <form id="interest-form">
       <label>Parent / Guardian Name<input required name="parent_name" type="text"></label>
       <label>Student Name<input required name="student_name" type="text"></label>
       <label>Student Grade
@@ -273,6 +267,7 @@
         <small>This confirmation helps reduce automated/spam submissions.</small>
       </div>
       <button class="btn dark" type="submit">Submit registration</button>
+      <p id="interest-status" class="demo-summary" role="status"></p>
       <p class="privacy-consent">
         By submitting this form, you agree that Lakshya Learning Academy may use the
         information you provide to respond to your enquiry and share relevant admissions

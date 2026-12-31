@@ -1,5 +1,6 @@
 // Home page effects: reveal on scroll, counters, tilt cards and button ripples.
 import { confetti } from "./confetti.js";
+import { sendEnquiry } from "./enquiry.js";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -184,4 +185,48 @@ if (demoForm) {
   };
   demoForm.addEventListener("input", update);
   update();
+  demoForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = demoForm.querySelector("button[type=submit]");
+    button.disabled = true;
+    summary.textContent = "Sending…";
+    try {
+      const slot = demoForm.querySelector("input[name=demo_session]:checked")?.value;
+      await sendEnquiry("demo", {
+        name: demoForm.parent_name.value, student: demoForm.student_name.value, grade: demoForm.grade.value,
+        phone: demoForm.phone.value, date: date.value, session: slot
+      });
+      demoForm.reset();
+      summary.textContent = "✅ Request sent! The academy will confirm your demo class by phone.";
+      confetti();
+    } catch {
+      summary.textContent = "Sorry, the request could not be sent. Please check your internet and try again.";
+    }
+    button.disabled = false;
+  });
+}
+
+
+// ---- Interest (registration) form
+const interest = document.getElementById("interest-form");
+if (interest) {
+  interest.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const status = document.getElementById("interest-status");
+    const button = interest.querySelector("button[type=submit]");
+    button.disabled = true;
+    status.textContent = "Sending…";
+    try {
+      await sendEnquiry("register", {
+        name: interest.parent_name.value, student: interest.student_name.value, grade: interest.grade.value,
+        subjects: interest.subjects.value, phone: interest.phone.value, email: interest.email.value, details: interest.message.value
+      });
+      interest.reset();
+      status.textContent = "✅ Thank you! Your details were sent. The academy will contact you soon.";
+      confetti();
+    } catch {
+      status.textContent = "Sorry, it could not be sent. Please check your internet and try again.";
+    }
+    button.disabled = false;
+  });
 }

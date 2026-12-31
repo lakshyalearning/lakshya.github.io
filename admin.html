@@ -44,6 +44,7 @@
       <button type="button" data-tab="materials" aria-pressed="false">Videos &amp; PDFs</button>
       <button type="button" data-tab="results" aria-pressed="false">Results</button>
       <button type="button" data-tab="progress" aria-pressed="false">Progress</button>
+      <button type="button" data-tab="enquiries" aria-pressed="false">Enquiries</button>
       <button type="button" data-tab="notices" aria-pressed="false">Notices &amp; daily question</button>
     </div>
     <div id="panel" data-section="students" hidden>
@@ -200,6 +201,16 @@
             </table>
           </div>
         </div>
+      </section>
+
+      <section data-section="enquiries" hidden>
+        <h2>Enquiries from the website</h2>
+        <p>Demo requests, chat messages and interest forms sent by visitors. Newest first.</p>
+        <p id="enquiry-status" role="status"></p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Date</th><th>Type</th><th>Name</th><th>Student</th><th>Grade</th><th>Phone</th><th>Details</th><th></th></tr></thead>
+          <tbody id="enquiry-rows"></tbody>
+        </table></div>
       </section>
 
       <section data-section="notices" hidden>

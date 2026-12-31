@@ -2,7 +2,7 @@
 // information on this site and points everything else to the registration form. No data leaves the page.
 const REGISTER = { label: "Register interest", href: "#register" };
 const MESSAGE = { label: "Leave a message ✉️", run: "message" };
-const INBOX = "https://formsubmit.co/ajax/connect.sristi@gmail.com";
+import { sendEnquiry } from "./enquiry.js";
 
 const topics = [
   { key: "hello", words: ["hi", "hello", "hey", "namaste", "good morning", "good evening"], text: "Hello! 👋 I am the Lakshya helper. Ask me about classes, timings, demo classes or the Student Zone." },
@@ -128,12 +128,7 @@ function messageForm() {
     go.disabled = true;
     note.textContent = "Sending…";
     try {
-      const res = await fetch(INBOX, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ _subject: "New message from the website chat", name: name.value.trim(), phone: phone.value.trim(), message: text.value.trim(), _template: "table", _captcha: "false" })
-      });
-      if (!res.ok) throw new Error("failed");
+      await sendEnquiry("message", { name: name.value, phone: phone.value, details: text.value });
       f.remove();
       msg.append(el("p", "", "Thank you! ✅ We received your message and will contact you soon."));
     } catch {

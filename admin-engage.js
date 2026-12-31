@@ -62,5 +62,19 @@ export function setupAdminEngage() {
     await loadDaily();
   }));
 
-  return () => { loadNotices(); loadDaily(); };
+  const loadEnquiries = guard("enquiry-status", async () => {
+    const items = await read("enquiries");
+    const kind = { demo: "Demo class", message: "Chat message", register: "Interest form" };
+    fillTable($("enquiry-rows"), items.map((q) => [
+      q.createdAt ? q.createdAt.toDate().toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : "",
+      kind[q.type] || q.type, q.name, q.student || "", q.grade || "", q.phone,
+      [q.date && `Date: ${q.date}`, q.session, q.subjects && `Subjects: ${q.subjects}`, q.email, q.details].filter(Boolean).join(" · "),
+      button("Delete", guard("enquiry-status", async () => {
+        if (!confirm(`Delete the enquiry from ${q.name}?`)) return;
+        await store.deleteDoc(store.doc(db, "enquiries", q.id));
+        await loadEnquiries();
+      }))]), "No enquiries yet.");
+  });
+
+  return () => { loadNotices(); loadDaily(); loadEnquiries(); };
 }
