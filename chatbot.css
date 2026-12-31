@@ -28,3 +28,11 @@
 .bot-form button{padding:0 16px;border:0;border-radius:999px;background:#0b6b52;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 @media (max-width:520px){.bot-bubble small{display:none}.bot-bubble{bottom:72px;padding:13px}}
 @media (prefers-reduced-motion:reduce){.bot-panel,.bot-msg,.bot-bubble.nudge{animation:none}}
+
+.bot-mform{display:grid;gap:8px;margin-top:10px}
+.bot-mform input,.bot-mform textarea{padding:9px 10px;border:1px solid #c9ced8;border-radius:10px;font:inherit;width:100%;box-sizing:border-box}
+.bot-honey{position:absolute!important;left:-9999px}
+.bot-send{padding:9px;border:0;border-radius:999px;background:#0b6b52;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.bot-send:disabled{opacity:.6}
+button.bot-action{border:0;font:inherit;font-weight:700;font-size:.9rem;cursor:pointer}
+button.bot-action:disabled{opacity:.5;cursor:default}
