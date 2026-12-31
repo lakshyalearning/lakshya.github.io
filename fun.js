@@ -1,4 +1,6 @@
 // Home page effects: reveal on scroll, counters, tilt cards and button ripples.
+import { confetti } from "./confetti.js";
+
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const targets = document.querySelectorAll(".cards article, .features > div, .section h2, .section .eyebrow, #schedule .slot, #schedule article, .hero-box");
@@ -50,3 +52,119 @@ document.addEventListener("pointerdown", (e) => {
   btn.append(dot);
   setTimeout(() => dot.remove(), 650);
 });
+
+
+// ---- Scroll bar and back-to-top button
+const bar = document.getElementById("scroll-bar");
+const top = document.getElementById("to-top");
+const onScroll = () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  bar.style.width = `${max > 0 ? (scrollY / max) * 100 : 0}%`;
+  top.hidden = scrollY < 700;
+};
+addEventListener("scroll", onScroll, { passive: true });
+top.addEventListener("click", () => scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }));
+onScroll();
+
+// ---- Subject words that change in the top section
+const rot = document.getElementById("rot");
+if (rot && !reduced) {
+  const words = ["Maths", "Science", "English", "Hindi", "Social Studies", "Computer Science"];
+  let n = 0;
+  setInterval(() => {
+    rot.classList.add("out");
+    setTimeout(() => { n = (n + 1) % words.length; rot.textContent = words[n]; rot.classList.remove("out"); }, 250);
+  }, 2000);
+}
+
+// ---- Find your program
+const programs = {
+  "Grade 6": ["Strong foundations", "Build confidence early in every subject.", ["Maths, Science, English, Hindi, Social Studies, Computer Science", "Small batches and homework help", "Regular tests and progress tracking"]],
+  "Grade 7": ["Strong foundations", "Build confidence early in every subject.", ["Maths, Science, English, Hindi, Social Studies, Computer Science", "Small batches and homework help", "Regular tests and progress tracking"]],
+  "Grade 8": ["Strong foundations", "Build confidence early in every subject.", ["Maths, Science, English, Hindi, Social Studies, Computer Science", "Small batches and homework help", "Regular tests and progress tracking"]],
+  "Grade 9": ["Foundation Program", "Build concepts in Mathematics and Science and develop disciplined study habits before higher-secondary coursework.", ["Concept-first teaching", "Regular assessments", "Individual attention"]],
+  "Grade 10": ["Foundation Program", "Build concepts in Mathematics and Science and develop disciplined study habits before higher-secondary coursework.", ["Concept-first teaching", "Regular assessments", "Individual attention"]],
+  "Grade 11": ["Board + Competitive", "Concept-focused preparation combining school curriculum, problem solving, revision and regular assessments.", ["School curriculum and problem solving", "Revision and regular assessments", "Small batches"]],
+  "Grade 12": ["Board + Competitive", "Concept-focused preparation combining school curriculum, problem solving, revision and regular assessments.", ["School curriculum and problem solving", "Revision and regular assessments", "Small batches"]],
+  "IIT-JEE": ["IIT-JEE preparation", "Specialised preparation built on strong concepts and analytical problem solving.", ["Competitive-exam focus", "Regular assessments", "Individual attention in small batches"]],
+  "NEET": ["NEET preparation", "Specialised preparation built on strong concepts and consistent practice.", ["Competitive-exam focus", "Regular assessments", "Individual attention in small batches"]],
+  "SAT": ["SAT preparation", "Specialised preparation to build skills and confidence for the SAT.", ["Exam-focused practice", "Regular assessments", "Individual attention in small batches"]]
+};
+const chips = document.getElementById("finder-chips");
+if (chips) {
+  const result = document.getElementById("finder-result");
+  for (const name of Object.keys(programs)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = name;
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => {
+      chips.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c === b)));
+      const [title, text, points] = programs[name];
+      document.getElementById("finder-title").textContent = `${name}: ${title}`;
+      document.getElementById("finder-text").textContent = text;
+      document.getElementById("finder-points").replaceChildren(...points.map((t) => Object.assign(document.createElement("li"), { textContent: `✔ ${t}` })));
+      result.hidden = false;
+      result.classList.remove("show"); void result.offsetWidth; result.classList.add("show");
+      document.getElementById("finder-go").onclick = () => {
+        const select = document.querySelector("#register select[name=grade]");
+        if (select) select.value = name;
+      };
+    });
+    chips.append(b);
+  }
+}
+
+// ---- Quick question
+const demo = [
+  { q: "What is 15% of 200?", o: ["20", "30", "25", "35"], a: 1 },
+  { q: "Which gas do plants take in for photosynthesis?", o: ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"], a: 2 },
+  { q: "What is the next number: 2, 4, 8, 16, …?", o: ["24", "30", "32", "20"], a: 2 }
+];
+const dq = document.getElementById("demo-q");
+if (dq) {
+  let i = 0, score = 0;
+  const box = document.getElementById("demo-options");
+  const msg = document.getElementById("demo-msg");
+  const next = document.getElementById("demo-next");
+  const show = () => {
+    const item = demo[i];
+    document.getElementById("demo-count").textContent = `Question ${i + 1} of ${demo.length}`;
+    dq.textContent = item.q;
+    msg.textContent = "";
+    next.hidden = true;
+    box.replaceChildren(...item.o.map((text, k) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "demo-option";
+      b.textContent = `${"ABCD"[k]}) ${text}`;
+      b.addEventListener("click", () => {
+        box.querySelectorAll("button").forEach((x, j) => {
+          x.disabled = true;
+          x.classList.toggle("right", j === item.a);
+          x.classList.toggle("wrong", j === k && k !== item.a);
+        });
+        if (k === item.a) { score++; msg.textContent = "🎉 Correct!"; confetti(); } else msg.textContent = `Not quite. The answer is ${"ABCD"[item.a]}.`;
+        next.hidden = false;
+        next.textContent = i === demo.length - 1 ? "See my score" : "Next question →";
+      });
+      return b;
+    }));
+  };
+  next.addEventListener("click", () => {
+    if (i === demo.length - 1 && next.textContent === "See my score") {
+      document.getElementById("demo-count").textContent = "Done!";
+      dq.textContent = `You scored ${score} out of ${demo.length} ${score === demo.length ? "🏆" : "👏"}`;
+      box.replaceChildren();
+      msg.textContent = "Students get full MCQ tests, streaks and badges after they register.";
+      next.textContent = "Try again";
+      next.dataset.again = "1";
+      return;
+    }
+    if (next.dataset.again) { i = 0; score = 0; delete next.dataset.again; show(); return; }
+    i++;
+    show();
+  });
+  show();
+}

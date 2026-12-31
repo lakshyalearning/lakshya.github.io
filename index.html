@@ -68,7 +68,8 @@
     <h1>Build strong foundations.<br><em>Aim higher.</em></h1>
     <p>Focused academic coaching for students from Grade 6 through IIT-JEE, NEET and SAT, designed around small batches, consistent practice, and individual attention.</p>
     <div class="buttons">
-      <a class="btn dark" href="register.html" data-guest>Register for a class</a>
+      <p class="rotator">Now learning: <b id="rot">Maths</b></p>
+    <a class="btn dark" href="register.html" data-guest>Register for a class</a>
       <a class="btn light" href="#courses">View courses</a>
     </div>
   </div>
@@ -148,7 +149,33 @@
 
 </section>
 
-<section id="why" class="section pale">
+<section id="play" class="section pale">
+  <div class="eyebrow">TRY IT</div>
+  <h2>Find your class. Test yourself.</h2>
+  <div class="play-grid">
+    <div class="play-card">
+      <h3>🎯 Find your program</h3>
+      <p>Tap your student's grade or exam.</p>
+      <div id="finder-chips" class="chips" role="group" aria-label="Choose a grade or exam"></div>
+      <div id="finder-result" class="finder-result" role="status" hidden>
+        <h4 id="finder-title"></h4>
+        <p id="finder-text"></p>
+        <ul id="finder-points"></ul>
+        <a class="btn dark" id="finder-go" href="#register">Register interest for this grade →</a>
+      </div>
+    </div>
+    <div class="play-card">
+      <h3>🧠 Quick question</h3>
+      <p id="demo-count">Question 1 of 3</p>
+      <p id="demo-q" class="demo-q"></p>
+      <div id="demo-options"></div>
+      <p id="demo-msg" role="status"></p>
+      <button id="demo-next" class="btn dark" type="button" hidden>Next question →</button>
+    </div>
+  </div>
+</section>
+
+<section id="why" class="section">
   <div class="eyebrow">OUR APPROACH</div>
   <h2>Small batches. More attention. Better visibility.</h2>
   <div class="features">
@@ -243,6 +270,8 @@
   <div>© 2026 Lakshya Learning Academy</div>
 </footer>
 <script src="nav.js"></script>
+<div id="scroll-bar" aria-hidden="true"></div>
+<button id="to-top" type="button" aria-label="Back to top" hidden>↑</button>
 <script type="module" src="fun.js"></script>
 </body>
 </html>

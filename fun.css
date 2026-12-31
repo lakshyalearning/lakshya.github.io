@@ -17,3 +17,28 @@
 .stat-strip b{display:block;font-size:2.2rem;color:#0b6b52;line-height:1.1}
 .stat-strip span{color:#4b5563;font-weight:600}
 @media (prefers-reduced-motion:reduce){.hero-box{animation:none}.reveal{opacity:1;transform:none;transition:none}}
+
+#scroll-bar{position:fixed;top:0;left:0;height:4px;width:0;background:linear-gradient(90deg,#0b6b52,#5967d9,#e0457b);z-index:10001}
+#to-top{position:fixed;right:18px;bottom:18px;width:46px;height:46px;border-radius:50%;border:0;background:#5967d9;color:#fff;font-size:1.4rem;cursor:pointer;box-shadow:0 8px 24px #0003;z-index:900;transition:transform .2s}
+#to-top:hover{transform:translateY(-4px)}
+.rotator{margin:14px 0 0;font-weight:700;color:#4b5563}
+.rotator b{display:inline-block;color:#5967d9;transition:opacity .25s,transform .25s}
+.rotator b.out{opacity:0;transform:translateY(8px)}
+.play-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-top:20px}
+.play-card{background:#fff;border-radius:18px;padding:22px;box-shadow:0 10px 30px #18202b14}
+.play-card h3{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.chip{padding:8px 14px;border-radius:999px;border:2px solid #d9dde4;background:#fff;font:inherit;font-weight:700;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}
+.chip:hover{transform:translateY(-2px);border-color:#5967d9}
+.chip[aria-pressed=true]{background:#5967d9;border-color:#5967d9;color:#fff}
+.finder-result{background:#f3f5ff;border-radius:14px;padding:14px 16px}
+.finder-result.show{animation:pop-in .4s ease}
+@keyframes pop-in{from{opacity:0;transform:translateY(10px) scale(.97)}}
+.finder-result h4{margin:0 0 6px}
+.finder-result ul{list-style:none;padding:0;margin:8px 0 14px}
+.demo-q{font-weight:800;font-size:1.1rem}
+.demo-option{display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border:2px solid #d9dde4;border-radius:10px;background:#fff;font:inherit;cursor:pointer;transition:transform .15s,border-color .15s}
+.demo-option:hover:not(:disabled){border-color:#5967d9;transform:translateX(4px)}
+.demo-option.right{border-color:#1a9b6c;background:#e8f7f0}
+.demo-option.wrong{border-color:#d1432f;background:#fdecea}
+@media (prefers-reduced-motion:reduce){.finder-result.show{animation:none}.rotator b{transition:none}}
