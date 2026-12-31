@@ -1,20 +1,19 @@
 // A simple helper chat on the public home page. It answers common questions from the
-// information on this site and passes everything else to WhatsApp. No data leaves the page.
-const PHONE = "919502925421";
-const wa = (text) => `https://wa.me/${PHONE}?text=${encodeURIComponent(text)}`;
+// information on this site and points everything else to the registration form. No data leaves the page.
+const REGISTER = { label: "Register interest", href: "#register" };
 
 const topics = [
   { key: "hello", words: ["hi", "hello", "hey", "namaste", "good morning", "good evening"], text: "Hello! 👋 I am the Lakshya helper. Ask me about classes, timings, demo classes or the Student Zone." },
   { key: "grades", words: ["grade", "class", "classes", "standard", "which", "jee", "neet", "sat", "program", "course", "courses", "offer"], text: "We teach Grade 6 to 12, plus IIT-JEE, NEET and SAT. Grade 6–8 build strong foundations, Grade 9–10 is the Foundation Program, Grade 11–12 is Board + Competitive.", actions: [{ label: "Find my program", href: "#play" }] },
   { key: "subjects", words: ["subject", "subjects", "maths", "math", "science", "english", "hindi", "social", "computer", "physics", "chemistry", "biology"], text: "Subjects: Maths, Science, English, Hindi, Social Studies and Computer Science." },
-  { key: "timing", words: ["time", "timing", "timings", "schedule", "session", "when", "hours", "slot"], text: "We run three sessions a day: 4:00–5:15 PM (Grade 9–10), 5:30–6:45 PM (Grade 11–12) and 7:00–8:30 PM (IIT-JEE / NEET / SAT). Timings adapt to demand, so message us for Grade 6–8.", actions: [{ label: "WhatsApp about timings", href: wa("Hi, what are the class timings for my child?") }] },
-  { key: "demo", words: ["demo", "trial", "try", "free", "sample"], text: "Yes, your child can try a class! Pick a date and session in the demo form and we will confirm by phone or WhatsApp.", actions: [{ label: "Book a demo class", href: "#demo" }] },
-  { key: "fees", words: ["fee", "fees", "cost", "price", "charges", "payment", "how much"], text: "Fee and batch details are shared by the academy after you register interest or book a demo. You can also ask us directly on WhatsApp.", actions: [{ label: "Ask about fees", href: wa("Hi, please share the fee details.") }, { label: "Register interest", href: "#register" }] },
+  { key: "timing", words: ["time", "timing", "timings", "schedule", "session", "when", "hours", "slot"], text: "We run three sessions a day: 4:00–5:15 PM (Grade 9–10), 5:30–6:45 PM (Grade 11–12) and 7:00–8:30 PM (IIT-JEE / NEET / SAT). Timings adapt to demand, so register interest and we will share the timings for your grade.", actions: [REGISTER] },
+  { key: "demo", words: ["demo", "trial", "try", "free", "sample"], text: "Yes, your child can try a class! Pick a date and session in the demo form and we will confirm by phone.", actions: [{ label: "Book a demo class", href: "#demo" }] },
+  { key: "fees", words: ["fee", "fees", "cost", "price", "charges", "payment", "how much"], text: "Fee and batch details are shared by the academy after you register interest or book a demo.", actions: [REGISTER, { label: "Book a demo class", href: "#demo" }] },
   { key: "batch", words: ["batch", "batches", "size", "strength", "students per"], text: "We keep batches small so every student gets individual attention, with regular tests and progress tracking." },
   { key: "register", words: ["register", "admission", "admissions", "join", "enrol", "enroll", "sign up", "signup"], text: "You can register interest using the form at the bottom of this page. Students who join also get a Student Zone login.", actions: [{ label: "Register interest", href: "#register" }] },
   { key: "zone", words: ["login", "log in", "student zone", "mcq", "test", "tests", "video", "videos", "pdf", "worksheet", "badge", "leaderboard", "streak", "portal"], text: "In the Student Zone, students watch chapter videos and PDFs, take MCQ tests with a timer, do worksheets, track progress, earn badges and see their grade's leaderboard.", actions: [{ label: "Go to login", href: "login.html" }] },
-  { key: "where", words: ["where", "location", "address", "hyderabad", "place", "map", "directions"], text: "We are in Hyderabad. For the exact address and directions, please message us on WhatsApp.", actions: [{ label: "Ask for address", href: wa("Hi, please share the academy address.") }] },
-  { key: "contact", words: ["contact", "phone", "call", "number", "whatsapp", "talk", "speak", "email"], text: "You can reach us on WhatsApp. Tap the button below to start a chat.", actions: [{ label: "Open WhatsApp", href: wa("Hi, I want to know about classes at Lakshya Learning Academy.") }] },
+  { key: "where", words: ["where", "location", "address", "hyderabad", "place", "map", "directions"], text: "We are in Hyderabad. Please register interest and the academy will share the address and directions.", actions: [REGISTER] },
+  { key: "contact", words: ["contact", "phone", "call", "number", "whatsapp", "talk", "speak", "email"], text: "Please register interest using the form and the academy will contact you.", actions: [REGISTER] },
   { key: "privacy", words: ["privacy", "safe", "data", "information", "secure"], text: "Your details are used only to respond to your enquiry. See our Privacy Statement at the bottom of the page.", actions: [{ label: "Privacy Statement", href: "#privacy" }] },
   { key: "thanks", words: ["thanks", "thank", "thx", "ok thanks", "great"], text: "You are welcome! 😊 Anything else I can help with?" }
 ];
@@ -30,7 +29,7 @@ function answer(input) {
     if (score > top) { top = score; best = t; }
   }
   if (best) return best;
-  return { text: "I am not sure about that one. 🤔 Our team can answer it quickly on WhatsApp.", actions: [{ label: "Ask on WhatsApp", href: wa(`Hi, I have a question: ${input}`) }] };
+  return { text: "I am not sure about that one. 🤔 Please register interest and our team will contact you with the answer.", actions: [REGISTER] };
 }
 
 const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x; };
