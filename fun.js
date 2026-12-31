@@ -107,6 +107,8 @@ if (chips) {
       document.getElementById("finder-points").replaceChildren(...points.map((t) => Object.assign(document.createElement("li"), { textContent: `✔ ${t}` })));
       result.hidden = false;
       result.classList.remove("show"); void result.offsetWidth; result.classList.add("show");
+      const float = document.getElementById("wa-float");
+      if (float) float.href = `https://wa.me/919502925421?text=${encodeURIComponent(`Hi, I want to know about ${name} classes at Lakshya Learning Academy.`)}`;
       document.getElementById("finder-go").onclick = () => {
         const select = document.querySelector("#register select[name=grade]");
         if (select) select.value = name;
@@ -167,4 +169,25 @@ if (dq) {
     show();
   });
   show();
+}
+
+
+// ---- Demo class booking
+const demoForm = document.getElementById("demo-form");
+if (demoForm) {
+  const date = document.getElementById("d-date");
+  const tomorrow = new Date(Date.now() + 86400000 + 19800000).toISOString().slice(0, 10);
+  date.min = tomorrow;
+  const wa = document.getElementById("d-wa");
+  const summary = document.getElementById("d-summary");
+  const get = (id) => document.getElementById(id).value.trim();
+  const update = () => {
+    const slot = demoForm.querySelector("input[name=demo_session]:checked")?.value || "";
+    const when = date.value ? new Date(`${date.value}T00:00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) : "";
+    const text = `Hi, I would like to book a demo class at Lakshya Learning Academy.\nStudent: ${get("d-student")}\nGrade: ${get("d-grade")}\nDate: ${when}\nSession: ${slot}\nParent: ${get("d-parent")}\nPhone: ${get("d-phone")}`;
+    wa.href = `https://wa.me/919502925421?text=${encodeURIComponent(text)}`;
+    summary.textContent = when && slot ? `📅 ${when}, ${slot}` : "";
+  };
+  demoForm.addEventListener("input", update);
+  update();
 }

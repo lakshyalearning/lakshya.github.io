@@ -42,3 +42,32 @@
 .demo-option.right{border-color:#1a9b6c;background:#e8f7f0}
 .demo-option.wrong{border-color:#d1432f;background:#fdecea}
 @media (prefers-reduced-motion:reduce){.finder-result.show{animation:none}.rotator b{transition:none}}
+
+.wa-float{position:fixed;left:16px;bottom:16px;display:flex;align-items:center;gap:8px;background:#25d366;color:#fff;font-weight:800;padding:12px 16px;border-radius:999px;text-decoration:none;box-shadow:0 8px 24px #0003;z-index:900;animation:wa-pulse 2.6s ease-in-out infinite}
+.wa-float:hover{filter:brightness(1.06)}
+@keyframes wa-pulse{0%,100%{box-shadow:0 8px 24px #0003,0 0 0 0 #25d36688}50%{box-shadow:0 8px 24px #0003,0 0 0 12px #25d36600}}
+@media (max-width:520px){.wa-float span{display:none}.wa-float{padding:13px}}
+.demo-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;max-width:900px;margin-top:18px}
+.demo-form label{display:grid;gap:4px;font-weight:700}
+.demo-form input[type=text],.demo-form input[type=tel],.demo-form input[type=date],.demo-form select{padding:10px;border:1px solid #c9ced8;border-radius:8px;font:inherit}
+.slots{grid-column:1/-1;border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:10px}
+.slots legend{font-weight:700;margin-bottom:6px;padding:0}
+.slots label{display:block;cursor:pointer}
+.slots input{position:absolute;opacity:0}
+.slots span{display:block;padding:10px 16px;border:2px solid #d9dde4;border-radius:12px;background:#fff;text-align:center;transition:transform .15s,border-color .15s,background .15s}
+.slots span small{font-weight:500;color:#4b5563}
+.slots label:hover span{transform:translateY(-2px);border-color:#5967d9}
+.slots input:checked+span{background:#eaedff;border-color:#5967d9}
+.slots input:focus-visible+span{outline:3px solid #5967d9aa}
+.demo-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.wa-btn{background:#25d366;color:#fff;text-decoration:none}
+.demo-summary{grid-column:1/-1;margin:0;font-weight:700;color:#0b6b52}
+.faq{max-width:800px;margin-top:16px;display:grid;gap:10px}
+.faq details{background:#fff;border-radius:12px;padding:14px 18px;box-shadow:0 4px 14px #18202b10;transition:box-shadow .2s}
+.faq details[open]{box-shadow:0 10px 26px #18202b1f}
+.faq summary{cursor:pointer;font-weight:800;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:1.4rem;line-height:1;color:#5967d9;transition:transform .25s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{margin:10px 0 0;animation:pop-in .3s ease}
+@media (prefers-reduced-motion:reduce){.wa-float{animation:none}.faq details p{animation:none}}

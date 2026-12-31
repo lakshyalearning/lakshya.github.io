@@ -198,6 +198,52 @@
   <p class="note">Our schedule adapts based on demand.</p>
 </section>
 
+<section id="demo" class="section demo-section">
+  <div class="eyebrow">BOOK A DEMO CLASS</div>
+  <h2>Pick a day and time. Try a class.</h2>
+  <p class="intro">Choose a date and session. The academy will confirm by phone or WhatsApp.</p>
+  <form id="demo-form" action="https://formsubmit.co/connect.sristi@gmail.com" method="POST" class="demo-form">
+    <input type="hidden" name="_subject" value="Demo class request - Lakshya Learning Academy">
+    <input type="hidden" name="_captcha" value="true">
+    <input type="hidden" name="_template" value="table">
+    <label>Parent / Guardian Name<input required name="parent_name" id="d-parent" type="text"></label>
+    <label>Student Name<input required name="student_name" id="d-student" type="text"></label>
+    <label>Student Grade
+      <select required name="grade" id="d-grade">
+        <option value="">Select</option><option>Grade 6</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option>
+        <option>Grade 11</option><option>Grade 12</option><option>IIT-JEE</option><option>NEET</option><option>SAT</option>
+      </select>
+    </label>
+    <label>Phone / WhatsApp<input required name="phone" id="d-phone" type="tel"></label>
+    <label>Preferred date<input required name="demo_date" id="d-date" type="date"></label>
+    <fieldset class="slots">
+      <legend>Preferred session</legend>
+      <label><input type="radio" name="demo_session" value="Session 1: 4:00 - 5:15 PM" required><span>Session 1<br><small>4:00 – 5:15 PM</small></span></label>
+      <label><input type="radio" name="demo_session" value="Session 2: 5:30 - 6:45 PM"><span>Session 2<br><small>5:30 – 6:45 PM</small></span></label>
+      <label><input type="radio" name="demo_session" value="Session 3: 7:00 - 8:30 PM"><span>Session 3<br><small>7:00 – 8:30 PM</small></span></label>
+    </fieldset>
+    <div class="demo-actions">
+      <button class="btn dark" type="submit">Request demo class</button>
+      <a class="btn wa-btn" id="d-wa" href="#" target="_blank" rel="noopener">Send on WhatsApp 💬</a>
+    </div>
+    <p id="d-summary" class="demo-summary" role="status"></p>
+  </form>
+</section>
+
+<section id="faq" class="section pale">
+  <div class="eyebrow">QUESTIONS</div>
+  <h2>Quick answers for parents.</h2>
+  <div class="faq">
+    <details><summary>Which grades and exams do you teach?</summary><p>Grade 6 to 12, plus IIT-JEE, NEET and SAT. Subjects include Maths, Science, English, Hindi, Social Studies and Computer Science.</p></details>
+    <details><summary>What are the class timings?</summary><p>We run three focused sessions a day: 4:00–5:15 PM (Grade 9–10), 5:30–6:45 PM (Grade 11–12) and 7:00–8:30 PM (IIT-JEE / NEET / SAT). Timings adapt to demand, so message us for your grade.</p></details>
+    <details><summary>Can my child try a class first?</summary><p>Yes. Use the “Book a demo class” form above, pick a date and session, and we will confirm by phone or WhatsApp.</p></details>
+    <details><summary>How big are the batches?</summary><p>Small batches, so every student gets individual attention.</p></details>
+    <details><summary>What is the Student Zone?</summary><p>After registering, students log in to see chapter videos and PDFs, take MCQ tests with a timer, track their progress, earn badges and see their grade’s leaderboard.</p></details>
+    <details><summary>How do I know about fees and batches?</summary><p>Fee and batch details are shared by the academy once you register interest or book a demo. You can also message us on WhatsApp at 9502925421.</p></details>
+    <details><summary>Is my information safe?</summary><p>Your details are used only to respond to your enquiry. Read our <a href="#privacy">Privacy Statement</a> for more.</p></details>
+  </div>
+</section>
+
 <section id="register" class="register">
   <div class="section">
     <div class="eyebrow">ADMISSIONS</div>
@@ -270,6 +316,7 @@
   <div>© 2026 Lakshya Learning Academy</div>
 </footer>
 <script src="nav.js"></script>
+<a id="wa-float" class="wa-float" href="https://wa.me/919502925421?text=Hi%2C%20I%20want%20to%20know%20about%20classes%20at%20Lakshya%20Learning%20Academy." target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path fill="#fff" d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.3.6 4.4 1.7 6.3L3 29l7.4-2c1.8 1 3.800 1.500 5.600 1.500 7 0 12.600-5.600 12.600-12.500S23 3 16 3zm0 22.800c-1.800 0-3.500-.5-5-1.400l-.4-.2-4.400 1.200 1.200-4.300-.3-.4a10 10 0 1 1 8.900 5.100zm5.500-7.500c-.3-.2-1.800-.9-2.100-1s-.5-.2-.7.200-.8 1-1 1.200-.4.200-.7.100a8.200 8.200 0 0 1-4.100-3.600c-.3-.5.300-.5.900-1.600.1-.2 0-.4 0-.5l-1-2.300c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.100-.8.400s-1 1-1 2.500 1.100 2.900 1.200 3.100 2.100 3.300 5.200 4.500c1.900.8 2.700.9 3.600.7.600-.1 1.800-.7 2.100-1.500s.3-1.300.2-1.500-.3-.2-.6-.4z"/></svg><span>Chat with us</span></a>
 <div id="scroll-bar" aria-hidden="true"></div>
 <button id="to-top" type="button" aria-label="Back to top" hidden>↑</button>
 <script type="module" src="fun.js"></script>
