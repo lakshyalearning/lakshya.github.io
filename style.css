@@ -501,3 +501,8 @@ nav a[data-account]{white-space:nowrap}
 .row-button { padding: 6px 10px; border-radius: 6px; border: 1px solid #b42318; background: #fff; color: #b42318; font: inherit; cursor: pointer; }
 .row-button.change { border-color: #0b6b52; color: #0b6b52; }
 .row-button:disabled, .row-actions select:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Admin: notices and daily question forms */
+.stack { display: grid; gap: 10px; max-width: 520px; margin-bottom: 12px; }
+.stack label { display: grid; gap: 4px; font-weight: 700; }
+.stack input, .stack select, .stack textarea { padding: 8px; border: 1px solid #c9ced8; border-radius: 6px; font: inherit; }

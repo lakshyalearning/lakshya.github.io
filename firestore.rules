@@ -251,6 +251,62 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Notices from the academy.
+    match /announcements/{noticeId} {
+      allow read: if signedIn();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['grade', 'title', 'text', 'createdAt'])
+        && request.resource.data.grade in
+             ['All students', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'IIT-JEE', 'NEET', 'SAT']
+        && validText(request.resource.data.title, 100)
+        && validText(request.resource.data.text, 600)
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Question of the day.
+    match /daily/{questionId} {
+      allow read: if signedIn();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['grade', 'question', 'options', 'answer', 'createdAt'])
+        && request.resource.data.grade in
+             ['All students', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'IIT-JEE', 'NEET', 'SAT']
+        && validText(request.resource.data.question, 300)
+        && request.resource.data.options is list
+        && request.resource.data.options.size() == 4
+        && request.resource.data.answer is int
+        && request.resource.data.answer >= 0 && request.resource.data.answer <= 3
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // A student's day streak.
+    match /streaks/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['days', 'best', 'last'])
+        && request.resource.data.days is int && request.resource.data.days >= 1 && request.resource.data.days <= 100000
+        && request.resource.data.best is int && request.resource.data.best >= request.resource.data.days
+        && request.resource.data.last is string && request.resource.data.last.size() == 10;
+      allow delete: if isAdmin();
+    }
+
+    // Leaderboard: first name, grade and points. Every signed-in student can read it.
+    match /leaderboard/{userId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['name', 'grade', 'points', 'updatedAt'])
+        && validText(request.resource.data.name, 30)
+        && request.resource.data.grade ==
+             get(/databases/$(database)/documents/students/$(userId)).data.grade
+        && request.resource.data.points is int
+        && request.resource.data.points >= 0 && request.resource.data.points <= 100000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
     // Question paper details.
     match /papers/{paperId} {
       allow read: if isAdmin() || canSee(resource.data);

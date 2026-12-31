@@ -136,3 +136,30 @@ button.material:hover{border-color:#5967d9;background:#f5f6ff}
 /* Grade shown under the welcome title */
 .grade-line { text-align: center; margin: 4px 0 10px; }
 .grade-badge { display: inline-block; padding: 4px 14px; border-radius: 999px; background: #e8f5ef; color: #0b6b52; font-weight: 700; border: 1px solid #b9e0d0; }
+
+/* Notices, question of the day, streak, badges, leaderboard */
+.today-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.today-grid .panel{margin:0}
+.notices{margin-bottom:18px;border-left:6px solid #f2b01e}
+.notices ul{list-style:none;margin:0;padding:0}
+.notices li{padding:8px 0;border-bottom:1px solid #eef0f4}
+.notices li:last-child{border:0}
+.notices p{margin:4px 0 0}
+.notices .when{color:#6b7280;font-size:.9rem}
+.daily p{margin:0 0 12px;font-weight:700}
+.daily-option{display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border:2px solid #d9dde4;border-radius:10px;background:#fff;font:inherit;cursor:pointer;transition:transform .15s,border-color .15s}
+.daily-option:hover:not(:disabled){border-color:#5967d9;transform:translateX(3px)}
+.daily-option.right{border-color:#1a9b6c;background:#e8f7f0}
+.daily-option.wrong{border-color:#d1432f;background:#fdecea}
+.streak-top{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.streak-flame{display:flex;align-items:center;gap:4px;font-size:2.2rem;font-weight:800;color:#e8590c}
+.streak-flame span{animation:flame 1.6s ease-in-out infinite;display:inline-block}
+@keyframes flame{50%{transform:scale(1.15) rotate(-6deg)}}
+.badge-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.badge{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px;border-radius:10px;background:#f3f4f7;opacity:.55;font-size:.78rem;font-weight:700}
+.badge.on{background:#fff7e0;opacity:1;box-shadow:0 0 0 2px #f2b01e inset}
+.badge-icon{font-size:1.6rem}
+.action.gold{background:#c98a00;color:#fff}
+#board-rows tr.me{background:#e8f5ef;font-weight:700}
+@media (max-width:760px){.today-grid{grid-template-columns:1fr}.badge-grid{grid-template-columns:repeat(4,1fr)}}
+@media (prefers-reduced-motion:reduce){.streak-flame span{animation:none}}

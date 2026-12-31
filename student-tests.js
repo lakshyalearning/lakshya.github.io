@@ -81,6 +81,7 @@ export async function loadStudentTests(uid, grade, report) {
 
   function reportSheets() {
     report({ sheets: makePart(papers, worksheets.keys()) });
+    document.dispatchEvent(new CustomEvent("student-stats", { detail: { sheets: worksheets.size } }));
   }
 
   function askMarks(paper) {
@@ -136,8 +137,12 @@ export async function loadStudentTests(uid, grade, report) {
   let attempts = new Map();
   const percents = new Map(); // quiz id -> score in percent
 
-  const reportQuizzes = () => report({ mcq: makePart(quizzes,
-    quizzes.filter((q) => percents.get(q.id) >= PASS).map((q) => q.id)) });
+  const reportQuizzes = () => {
+    report({ mcq: makePart(quizzes, quizzes.filter((q) => percents.get(q.id) >= PASS).map((q) => q.id)) });
+    const all = [...percents.values()];
+    document.dispatchEvent(new CustomEvent("student-stats", { detail: {
+      attempts: all.length, passed: all.filter((x) => x >= PASS).length, best: Math.max(0, ...all) } }));
+  };
 
   const titleOf = (quiz) => (quiz.chapter ? `${quiz.chapter}: ${quiz.title}` : quiz.title);
   const facts = (quiz) => [`${quiz.questions.length} questions`, quiz.maxMarks && `${quiz.maxMarks} marks`,
@@ -291,8 +296,9 @@ export async function loadStudentTests(uid, grade, report) {
       reportQuizzes();
       $("quiz-view").append(make("p", `Your score: ${right} out of ${key.length}`, "score"),
         ...(quiz.maxMarks ? [make("p", `Marks: ${round(right / key.length * quiz.maxMarks)} out of ${quiz.maxMarks}`, "score")] : []),
-        passed(right, key.length) ? make("p", "✔ Test completed. Well done!", "done")
+        passed(right, key.length) ? make("p", "✔ Test completed. Well done! 🎉", "done")
           : make("p", `You need ${PASS}% to complete this test. Ask your teacher to allow a retake.`));
+      if (passed(right, key.length)) document.dispatchEvent(new CustomEvent("student-celebrate"));
       quiz.questions.forEach((question, i) => {
         const right = answers[i] === key[i];
         const box = make("div", "", `question ${right ? "right" : "wrong"}`);

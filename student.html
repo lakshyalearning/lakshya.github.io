@@ -59,6 +59,25 @@
     </aside>
 
     <div class="content">
+    <section id="notices" class="panel notices" hidden>
+      <h2>📢 Notices</h2>
+      <ul id="notice-list"></ul>
+    </section>
+    <div class="today-grid">
+      <section id="daily-card" class="panel daily" hidden>
+        <h2>🧠 Question of the day</h2>
+        <p id="daily-question"></p>
+        <div id="daily-options"></div>
+        <p id="daily-result" role="status"></p>
+      </section>
+      <section class="panel streak-card" aria-label="Streak and badges">
+        <div class="streak-top">
+          <div class="streak-flame"><span aria-hidden="true">🔥</span><strong id="streak-days">0</strong></div>
+          <div><b id="streak-text">days in a row</b><br><small>⭐ <span id="my-points">0</span> points · <span id="badge-count"></span></small></div>
+        </div>
+        <ul id="badge-grid" class="badge-grid"></ul>
+      </section>
+    </div>
     <div class="toolbar">
       <a class="brand" href="student.html" data-home><img src="logo.jpg" alt=""><span class="brand-text">Lakshya Learning<span> Academy</span></span></a>
       <div class="actions">
@@ -66,6 +85,7 @@
         <button id="upload-tab" class="action purple" type="button" aria-pressed="false">Upload Test Result 📁</button>
         <button id="mcq-tab" class="action blue" type="button" aria-pressed="false" hidden>MCQ Test 📝</button>
         <button id="papers-tab" class="action brown" type="button" aria-pressed="false" hidden>Question Papers 📄</button>
+        <button id="board-tab" class="action gold" type="button" aria-pressed="false">Leaderboard 🏆</button>
       </div>
     </div>
 
@@ -105,6 +125,15 @@
         <button id="marks-cancel" class="row-button" type="button">Cancel</button>
       </form>
       <p id="marks-status" role="status"></p>
+    </section>
+
+    <section id="board-panel" class="panel" hidden>
+      <h2>🏆 Leaderboard · <span id="board-grade"></span></h2>
+      <p>Points: 10 for each test you pass, 5 for each worksheet, 5 for each chapter, and 1 for each day of your streak. Only first names are shown.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Rank</th><th>Student</th><th>Points</th></tr></thead>
+        <tbody id="board-rows"></tbody>
+      </table></div>
     </section>
 
     <section id="lessons-panel" class="panel">
@@ -154,14 +183,16 @@
     const { loadStudentTests } = await import("./student-tests.js");
     const { progressCard, chapterPart } = await import("./progress.js");
     const { setupLessons } = await import("./student-lessons.js");
+    const { setupEngage } = await import("./engage.js");
     const lessonPlan = setupLessons();
     const report = progressCard($("progress-tabs"), $("progress-bars"));
     let uid = null;
+    let extras = null;
 
     const say = (id, text) => { $(id).textContent = text; $(id).hidden = !text; };
 
     function showTab(name) {
-      for (const tab of ["lessons", "upload", "mcq", "papers"]) {
+      for (const tab of ["lessons", "upload", "mcq", "papers", "board"]) {
         $(`${tab}-panel`).hidden = tab !== name;
         $(`${tab}-tab`).setAttribute("aria-pressed", tab === name);
       }
@@ -173,6 +204,7 @@
       const saved = await store.getDoc(store.doc(db, "chapterProgress", uid));
       const part = chapterPart(lessons, saved.exists() ? saved.data().chapters : []);
       report({ chapters: part });
+      document.dispatchEvent(new CustomEvent("student-stats", { detail: { chapters: part.done.size } }));
       lessonPlan.setCompleted(part.done);
     }
 
@@ -212,6 +244,7 @@
           });
         }
         uid = user.uid;
+        extras = setupEngage(uid, profile);
         $("title").textContent = `Welcome, ${profile.studentName}`;
         $("grade-badge").textContent = profile.grade || "";
         $("grade-badge").hidden = !profile.grade;
@@ -240,6 +273,10 @@
     $("upload-tab").addEventListener("click", () => showTab("upload"));
     $("mcq-tab").addEventListener("click", () => showTab("mcq"));
     $("papers-tab").addEventListener("click", () => showTab("papers"));
+    $("board-tab").addEventListener("click", () => {
+      showTab("board");
+      extras.board().catch(() => { $("board-rows").replaceChildren(); });
+    });
 
     // Home stays on this page and goes back to the first view.
     document.querySelectorAll("[data-home]").forEach((link) => link.addEventListener("click", (event) => {

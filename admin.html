@@ -44,6 +44,7 @@
       <button type="button" data-tab="materials" aria-pressed="false">Videos &amp; PDFs</button>
       <button type="button" data-tab="results" aria-pressed="false">Results</button>
       <button type="button" data-tab="progress" aria-pressed="false">Progress</button>
+      <button type="button" data-tab="notices" aria-pressed="false">Notices &amp; daily question</button>
     </div>
     <div id="panel" data-section="students" hidden>
       <h2>Registered students</h2>
@@ -201,6 +202,39 @@
         </div>
       </section>
 
+      <section data-section="notices" hidden>
+        <h2>Notices for students</h2>
+        <form id="notice-form" class="stack">
+          <label>Show to<select id="notice-grade"></select></label>
+          <label>Title<input id="notice-title" maxlength="100" required placeholder="Holiday on Monday"></label>
+          <label>Message<textarea id="notice-text" maxlength="600" rows="3" required placeholder="Classes will resume on Tuesday."></textarea></label>
+          <button class="btn dark" type="submit">Post notice</button>
+        </form>
+        <p id="notice-status" role="status"></p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Date</th><th>For</th><th>Title</th><th>Message</th><th></th></tr></thead>
+          <tbody id="notice-rows"></tbody>
+        </table></div>
+
+        <h2>Question of the day</h2>
+        <p>Students get one of these questions each day, in turn. Add at least 7 so it does not repeat soon.</p>
+        <form id="daily-form" class="stack">
+          <label>Show to<select id="daily-grade"></select></label>
+          <label>Question<input id="daily-q" maxlength="300" required></label>
+          <label>Option A<input class="daily-opt" maxlength="150" required></label>
+          <label>Option B<input class="daily-opt" maxlength="150" required></label>
+          <label>Option C<input class="daily-opt" maxlength="150" required></label>
+          <label>Option D<input class="daily-opt" maxlength="150" required></label>
+          <label>Correct answer<select id="daily-answer"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label>
+          <button class="btn dark" type="submit">Add question</button>
+        </form>
+        <p id="daily-status" role="status"></p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>For</th><th>Question</th><th>Answer</th><th></th></tr></thead>
+          <tbody id="daily-rows"></tbody>
+        </table></div>
+      </section>
+
       <section data-section="results" hidden>
       <h2>MCQ scores (latest 100)</h2>
       <p id="score-status" role="status"></p>
@@ -236,6 +270,8 @@
             GRADES, fillTable, fileLink, paperLink, showDate } = await import("./auth.js");
     const { setupAdminTools } = await import("./admin-tools.js");
     const loadTools = setupAdminTools();
+    const { setupAdminEngage } = await import("./admin-engage.js");
+    const loadEngage = setupAdminEngage();
     const { addFilters } = await import("./filters.js");
     addFilters($("rows"), { grade: 3 });
     addFilters($("result-rows"), { grade: 2, search: true });
@@ -367,7 +403,7 @@
           const found = await store.getDocs(store.query(store.collection(db, name), store.where("uid", "==", uid)));
           for (const d of found.docs) await store.deleteDoc(d.ref);
         }
-        for (const name of ["chapterProgress", "access", "photos"]) await store.deleteDoc(store.doc(db, name, uid));
+        for (const name of ["chapterProgress", "access", "photos", "streaks", "leaderboard"]) await store.deleteDoc(store.doc(db, name, uid));
         await store.deleteDoc(store.doc(db, "students", uid));
         students = students.filter((x) => x.id !== uid);
         people.delete(uid);
@@ -419,6 +455,7 @@
         $("tools").hidden = false;
         $("tabs").hidden = false;
         loadTools(people);
+        loadEngage();
         loadLessons().catch((err) => fillTable($("lesson-rows"), [], friendlyError(err.code)));
         loadResults().catch((err) => fillTable($("result-rows"), [], friendlyError(err.code)));
       } catch (err) {
